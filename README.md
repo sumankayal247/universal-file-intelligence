@@ -4,6 +4,8 @@
 
 **Status: WORK IN PROGRESS.** UFI is currently in the planning and architecture stage. No production-ready application features are available yet. This repository currently contains the project specification and development plan, not a usable file-management application.
 
+**Platforms:** Linux is being developed and tested first. **Windows support is still in progress:** nothing has been built or tested on Windows yet.
+
 ## What is UFI?
 
 UFI aims to help people understand, search, verify, and organize files without becoming another complicated file explorer or disk cleaner. It combines storage analysis, file classification, duplicate detection, content-aware search, safe organization workflows, and local AI-agent integration.
@@ -47,7 +49,7 @@ All capabilities above are planned, not implemented. See the roadmap for actual 
 
 | Area | Current proposal |
 |---|---|
-| Desktop UI | Python + PyQt6 |
+| Desktop UI | Python + PySide6 (Qt for Python) |
 | Core engine | Modular Python packages |
 | Local database | SQLite |
 | Full-text search | SQLite FTS5 |
@@ -80,8 +82,8 @@ Technology choices are provisional until validated with prototypes, dependency a
 | Initial architecture proposal | Documented; needs validation |
 | Project roadmap | Drafted |
 | Application implementation | Not started |
-| Automated tests | Not started |
-| Windows release | Not started |
+| Automated tests | Prototype experiments only |
+| Windows release | Not started (support in progress; untested) |
 | Linux release | Not started |
 | MCP server implementation | Not started |
 

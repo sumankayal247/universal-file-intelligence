@@ -42,7 +42,7 @@ This file records decisions and constraints established during product planning.
 
 ## D-009 — Technology direction
 **Status:** Proposed, pending prototype validation  
-**Decision:** Python + PyQt6 desktop; modular Python core; SQLite and FTS5; MCP Python SDK; optional FastAPI/local IPC; platform adapters.  
+**Decision:** Python + PySide6 desktop (see D-016); modular Python core; SQLite and FTS5; MCP Python SDK; optional FastAPI/local IPC; platform adapters.  
 **Implication:** Do not treat every proposed library as final until dependency, packaging, and cross-platform tests are complete.
 
 ## D-010 — Application footprint
@@ -72,14 +72,54 @@ This file records decisions and constraints established during product planning.
 **Status:** Accepted
 **Decision:** Use Apache License 2.0 (SPDX: Apache-2.0) for the project. The license permits reuse, modification, redistribution, and commercial use subject to its conditions, and includes an express contributor patent grant. Third-party dependencies retain their own licenses and notices. See LICENSE.
 
+## D-016 — Qt binding
+**Status:** Accepted (2026-12-11)
+**Decision:** Use PySide6, the official Qt for Python binding, instead of the originally proposed PyQt6.
+**Reason:** PyQt6 is licensed GPL-3.0 or commercially, so releases bundling it would have to follow GPL terms unless a commercial licence were bought, which does not fit the Apache 2.0 choice (D-015). PySide6 is also available under LGPL-3.0.
+**Implication:** Releases must meet the LGPL obligations: include the licence and notices, and let users replace the Qt and PySide6 libraries. Check this when choosing a packaging format.
+
+## D-017 — Linux first
+**Status:** Accepted (2026-12-11)
+**Decision:** Build and fully test Linux first. Windows remains a target (D-002) and is marked as in progress until it is built and tested.
+**Reason:** A Linux machine is available for development and testing; a Windows machine is not.
+**Implication:** Keep platform-specific code behind adapters from the start. Do not claim Windows support. Windows items in acceptance criteria stay open.
+
+## D-018 — Linux compatibility floor
+**Status:** Target accepted by the owner (older and varied distributions); floor tested in containers, not yet on Mint or antiX
+**Decision:** 64-bit x86 with glibc 2.28 or newer; release builds made on an old base; no 32-bit window.
+**Evidence:** validation/01-distributions.md. Old-base builds start on Debian 10 to 12, Ubuntu 20.04 to 24.04 and Fedora.
+
+## D-019 — Python version
+**Status:** Proposed
+**Decision:** Python 3.12, bundled with the application, managed with uv and a lock file.
+
+## D-020 — Desktop toolkit
+**Status:** Accepted by the owner (2026-12-11)
+**Decision:** Qt Widgets rather than QML.
+**Evidence:** validation/02-packaging-and-ui.md: less than half the memory and a faster start.
+
+## D-021 — Local API transport
+**Status:** Proposed
+**Decision:** Unix socket on Linux behind a transport interface; no network listener by default.
+**Evidence:** validation/05-local-api.md.
+
+## D-022 — MCP transport and SDK
+**Status:** Proposed
+**Decision:** STDIO first, with `mcp` pinned to 2.3.0.
+**Evidence:** validation/04-mcp.md.
+
+## D-023 — Qt version against compatibility
+**Status:** Accepted by the owner (2026-12-11): option (c)
+**Problem:** PySide6 6.9.3 is published for glibc 2.28 but has published Qt flaws with no further free fixes; patched 6.11.3 needs glibc 2.34.
+**Options:** (a) one build on 6.9.3; (b) one build on 6.11.3 or newer, dropping Debian 10 and 11, Ubuntu 20.04, Mint 20 and antiX 19 and 21; (c) a current build for glibc 2.34 and newer, plus a legacy build on 6.9.3 whose unfixed flaws are stated.
+**Decision:** (c). Two builds from the same code: a current one on a patched PySide6 (6.11.3 or newer) for glibc 2.34 and newer, and a legacy one on 6.9.3 for glibc 2.28 to 2.33, with its unfixed flaws stated. The current build has not been tried yet.
+**Evidence:** validation/06-dependencies.md.
+
 ## Open decisions
 
-- Minimum supported Windows versions and Linux distributions.
-- Exact Python version and dependency management strategy.
-- PyQt6 packaging approach and Qt module selection.
+- Minimum supported Windows versions. Mint and antiX verification (D-018).
 - MCP SDK version, transports, and client compatibility matrix.
 - Persistent local service versus on-demand process lifecycle.
-- Local API versus IPC choice.
 - Exact database schema and file identity model.
 - Filesystem event strategy on Windows and Linux.
 - Supported document, archive, image, audio, and video formats.

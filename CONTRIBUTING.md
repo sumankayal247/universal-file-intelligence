@@ -12,7 +12,7 @@ Thank you for considering a contribution. UFI is currently a work in progress, a
 
 ## Engineering principles
 
-- Keep the core engine independent of PyQt6 and interface-specific frameworks.
+- Keep the core engine independent of PySide6 and interface-specific frameworks.
 - Route GUI, MCP, CLI, and API behavior through shared application capabilities.
 - Preserve offline-first operation.
 - Keep Windows and Linux behavior behind tested platform adapters.

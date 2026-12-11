@@ -105,7 +105,7 @@ These are targets, not measured build results.
 ## 8. Proposed technology direction
 
 Current proposal:
-- Python + PyQt6 desktop.
+- Python + PySide6 desktop (changed from PyQt6; see section 12).
 - Modular Python core engine.
 - SQLite metadata and FTS5 full-text search.
 - MCP Python SDK.
@@ -139,3 +139,9 @@ The repository uses Apache License 2.0 (SPDX: Apache-2.0). The choice supports p
 At the time this document was created, the GitHub repository was empty. The initial repository setup adds documentation and a license only. It does not create an application implementation.
 
 The next work should be Phase 0 of PROJECT_PLAN.md: technical prototypes, dependency and license review, measured packaging tests, and architecture decisions.
+
+## 12. Qt binding and platform order (2026-12-11)
+
+- Switched the proposed UI binding from PyQt6 to PySide6 for licence reasons (D-016).
+- Linux will be built and fully tested first; Windows support stays in progress (D-017).
+- The product remains for both people and their local AI agents.

@@ -17,9 +17,13 @@ UFI should not become a storage problem while helping users manage storage. Keep
 | Bundled AI model size | 0 MB |
 | Default cache | Configurable; initial budget up to 100 MB |
 
-These are product goals, not verified facts or guarantees. PyQt6 and Python runtime packaging may make the initial targets difficult. Measure compressed download and installed size separately on each platform.
+These are product goals, not verified facts or guarantees. PySide6 and Python runtime packaging may make the initial targets difficult. Measure compressed download and installed size separately on each platform.
 
 Do not compromise security, correctness, accessibility, or required functionality solely to meet a size target. If the measured build is larger, publish the result and optimize based on evidence.
+
+**Measured (2026-12-11, Linux, prototype window only):** trimmed Qt Widgets build 171 MB
+installed and 45 MB as `.tar.xz`. This misses the 150 MB aim and is within the 200 MB upper
+target, before the MCP SDK or any features are added. See validation/02-packaging-and-ui.md.
 
 ## 3. Dependency strategy
 
