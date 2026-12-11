@@ -35,5 +35,25 @@ class QtMissingError(UfiError):
     code = "qt_missing"
 
 
+class ScanError(UfiError):
+    code = "scan_error"
+
+
+class ScanRootError(ScanError):
+    code = "scan_root_invalid"
+
+
+class ScanBusyError(ScanError):
+    code = "scan_busy"
+
+
+class ScanNotFoundError(ScanError):
+    code = "scan_not_found"
+
+
+class ScanStateError(ScanError):
+    code = "scan_not_resumable"
+
+
 class PlatformUnsupportedError(UfiError):
     code = "platform_unsupported"
