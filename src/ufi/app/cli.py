@@ -2,12 +2,20 @@
 
 import argparse
 import logging
+import sqlite3
 import sys
 from pathlib import Path
 
 from ufi import __version__
+from ufi.app import scan_commands
 from ufi.app.bootstrap import AppContext, start
-from ufi.domain.errors import DisplayError, FolderError, QtMissingError, UfiError
+from ufi.domain.errors import (
+    DatabaseError,
+    DisplayError,
+    FolderError,
+    QtMissingError,
+    UfiError,
+)
 from ufi.platform import get_paths, has_display
 
 
@@ -17,9 +25,11 @@ def main(argv: list[str] | None = None) -> int:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true", help="start without a window and report")
     mode.add_argument("--smoke-window", action="store_true", help="open the window and quit")
+    scan_commands.add_parsers(parser.add_subparsers(dest="command"))
     args = parser.parse_args(argv)
     try:
-        if not args.check and not has_display():
+        needs_window = args.command is None and not args.check
+        if needs_window and not has_display():
             raise DisplayError("no graphical session found; use ufi --check without one")
         try:
             home = Path.home()
@@ -31,15 +41,23 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"warning: {warning}", file=sys.stderr)
             if args.check:
                 return _report(context)
+            if args.command is not None:
+                return scan_commands.run(context, args)
             return _window(context, args.smoke_window)
         finally:
             context.close()
     except KeyboardInterrupt:
         return 130
     except UfiError as error:
-        logging.getLogger("ufi.app").error("%s: %s", error.code, error)
-        print(f"error[{error.code}]: {error}", file=sys.stderr)
-        return 1
+        return _failed(error)
+    except sqlite3.Error as error:  # busy for too long, disk full and the like
+        return _failed(DatabaseError(f"the database could not be used: {error}"))
+
+
+def _failed(error: UfiError) -> int:
+    logging.getLogger("ufi.app").error("%s: %s", error.code, error)
+    print(f"error[{error.code}]: {error}", file=sys.stderr)
+    return 1
 
 
 def _report(context: AppContext) -> int:

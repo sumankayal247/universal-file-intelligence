@@ -115,6 +115,11 @@ This file records decisions and constraints established during product planning.
 **Decision:** (c). Two builds from the same code: a current one on a patched PySide6 (6.11.3 or newer) for glibc 2.34 and newer, and a legacy one on 6.9.3 for glibc 2.28 to 2.33, with its unfixed flaws stated. The current build has not been tried yet.
 **Evidence:** validation/06-dependencies.md.
 
+## D-024 — Scanner behaviour
+**Status:** Decided by the builder under the owner's standing go-ahead (2026-12-11); open to review
+**Decision:** One folder per database transaction with a saved queue; single threaded. Links and junctions are never followed; a link given as the scan root is resolved. A scan stays on the root's filesystem unless asked. A folder is read once per scan by device and inode. Paths are stored as bytes. Starting a new scan of a root cancels its paused one. A scan that cannot read its root is marked failed and keeps the earlier index. Nested roots are indexed separately, so totals across roots must not simply be added.
+**Evidence:** specs/2026-12-11-phase-2-scanner-design.md and tests/test_scanner.py.
+
 ## Open decisions
 
 - Minimum supported Windows versions. Mint and antiX verification (D-018).

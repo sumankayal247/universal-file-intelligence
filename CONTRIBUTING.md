@@ -18,11 +18,15 @@ and for Windows, `legacy` for glibc 2.28 to 2.33.
     uv sync --extra current
     uv run ufi              # the (still empty) window
     uv run ufi --check      # start and exit without a window
+    uv run ufi scan ~/Documents          # index a folder (read-only); Ctrl+C pauses
+    uv run ufi scan --resume 1           # continue; --cancel 1 gives it up
+    uv run ufi scans                     # list scans
     uv run pytest -q
     uv run ruff format --check . && uv run ruff check . && uv run mypy
 
 `ufi` keeps settings in `~/.config/ufi/config.toml`, the database in `~/.local/share/ufi/` and
-logs in `~/.local/state/ufi/` (`%APPDATA%` and `%LOCALAPPDATA%` on Windows).
+logs in `~/.local/state/ufi/` (`%APPDATA%` and `%LOCALAPPDATA%` on Windows). Settings for scans:
+`scan_exclude = ["node_modules", "~/private"]` and `scan_pause_ms = 5`.
 
 Release-style builds and the distribution check need Docker; usage is at the top of
 `packaging/Dockerfile`, followed by `packaging/check_distros.sh legacy` (or `current`).
