@@ -10,6 +10,23 @@ Thank you for considering a contribution. UFI is currently a work in progress, a
 - Check docs/DECISIONS.md for existing constraints.
 - For major changes, open an issue or discussion describing the problem and proposed approach before implementation.
 
+## Setup and checks
+
+Install [uv](https://docs.astral.sh/uv/), then pick a Qt set: `current` for glibc 2.34 and newer
+and for Windows, `legacy` for glibc 2.28 to 2.33.
+
+    uv sync --extra current
+    uv run ufi              # the (still empty) window
+    uv run ufi --check      # start and exit without a window
+    uv run pytest -q
+    uv run ruff format --check . && uv run ruff check . && uv run mypy
+
+`ufi` keeps settings in `~/.config/ufi/config.toml`, the database in `~/.local/share/ufi/` and
+logs in `~/.local/state/ufi/` (`%APPDATA%` and `%LOCALAPPDATA%` on Windows).
+
+Release-style builds and the distribution check need Docker; usage is at the top of
+`packaging/Dockerfile`, followed by `packaging/check_distros.sh legacy` (or `current`).
+
 ## Engineering principles
 
 - Keep the core engine independent of PySide6 and interface-specific frameworks.
