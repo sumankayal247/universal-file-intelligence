@@ -1,7 +1,7 @@
 """Size-limited log file that writes the home folder as ~. File contents are never logged."""
 
+import contextlib
 import logging
-import os
 import re
 from logging.handlers import RotatingFileHandler
 from pathlib import Path, PurePath, PureWindowsPath
@@ -11,34 +11,28 @@ from ufi.platform.locks import file_lock
 
 
 class _SharedRotatingFile(RotatingFileHandler):
-    """Rotation that stays correct when the window and an agent write the same log."""
+    """Rotation that stays correct when the window and an agent write the same log.
+
+    The file is closed after every line: Windows cannot rename a file that is open, and
+    an open stream would keep writing into a file another process had rotated away.
+    """
 
     def emit(self, record: logging.LogRecord) -> None:
         try:
             with file_lock(Path(self.baseFilename + ".lock")):
-                self._reopen_if_rotated()
-                super().emit(record)
+                try:
+                    super().emit(record)
+                finally:
+                    if self.stream is not None:
+                        self.stream.close()
+                        self.stream = None
         except OSError:
             self.handleError(record)
 
-    def _reopen_if_rotated(self) -> None:
-        if self.stream is None:
-            return
-        try:
-            current = os.stat(self.baseFilename).st_ino
-        except FileNotFoundError:
-            current = None
-        if current != os.fstat(self.stream.fileno()).st_ino:
-            self.stream.close()
-            self.stream = self._open()
-
     def doRollover(self) -> None:
-        try:
+        # Something else, such as a virus scanner, may hold the file; try again next time.
+        with contextlib.suppress(OSError):
             super().doRollover()
-        except OSError:
-            # Windows cannot rename a file another process has open; keep writing to it.
-            if self.stream is None:
-                self.stream = self._open()
 
 
 class _RedactHome(logging.Formatter):
@@ -68,8 +62,11 @@ def setup_logging(state_dir: Path, config: Config, home: PurePath) -> Path:
         backupCount=config.log_backups,
         encoding="utf-8",
         errors="backslashreplace",
+        delay=True,
     )
     handler.setFormatter(_RedactHome(home))
+    with path.open("a", encoding="utf-8"):
+        pass
     logger = logging.getLogger("ufi")
     for old in list(logger.handlers):
         logger.removeHandler(old)
