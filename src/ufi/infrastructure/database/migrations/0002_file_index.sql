@@ -17,17 +17,20 @@ CREATE TABLE entries (
     dev TEXT NOT NULL,
     ino TEXT NOT NULL,
     hidden INTEGER NOT NULL,
-    seen_job INTEGER NOT NULL,
+    seen_job INTEGER NOT NULL, -- the scan that last saw this entry
     PRIMARY KEY (root_id, path)
 );
 
 CREATE INDEX entries_by_parent ON entries (root_id, parent);
 
 CREATE TABLE scan_queue (
+    seq INTEGER PRIMARY KEY,
     job_id INTEGER NOT NULL REFERENCES scan_jobs (id),
     path BLOB NOT NULL,
-    PRIMARY KEY (job_id, path)
+    UNIQUE (job_id, path)
 );
+
+CREATE INDEX scan_queue_in_order ON scan_queue (job_id, seq);
 
 CREATE TABLE scan_visited (
     job_id INTEGER NOT NULL REFERENCES scan_jobs (id),

@@ -9,7 +9,7 @@ from typing import Any
 
 from ufi.app.bootstrap import AppContext
 from ufi.application.scanner import Scanner, Summary
-from ufi.domain.errors import ScanRootError
+from ufi.domain.errors import ScanError, ScanRootError
 from ufi.domain.models import ScanStatus
 
 log = logging.getLogger("ufi.scan")
@@ -33,6 +33,8 @@ def run(context: AppContext, args: argparse.Namespace) -> int:
         excluded=[*context.config.scan_exclude, *(str(path) for path in own)],
         pause_ms=context.config.scan_pause_ms,
     )
+    if args.command == "scan" and args.resume is not None and (args.path or args.cross_mounts):
+        raise ScanError("--resume continues a scan as it was; give no folder or --cross-mounts")
     if args.command == "scans":
         for summary in scanner.jobs():
             print(_line(summary))
@@ -68,8 +70,13 @@ def _scan(scanner: Scanner, job: int) -> int:
             signal.signal(number, handler)
     log.info("scan %d %s", job, summary.status)
     print(_line(summary))
-    for path, reason in scanner.errors(job)[:5]:
+    problems = scanner.errors(job)
+    for path, reason in problems[:5]:
         print(f"could not read {path.decode('utf-8', 'backslashreplace')}: {reason}")
+    if len(problems) > 5:
+        print(f"and {len(problems) - 5} more")
+    if summary.status is ScanStatus.FAILED:
+        return 1
     if summary.status is ScanStatus.PAUSED:
         print(f"paused; continue with: ufi scan --resume {job}", file=sys.stderr)
         return 130

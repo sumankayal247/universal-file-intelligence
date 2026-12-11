@@ -1,12 +1,13 @@
 import os
 import signal
+import sqlite3
 import subprocess
 import sys
 import time
 
 import pytest
 
-from ufi.app import cli
+from ufi.app import cli, scan_commands
 from ufi.platform import get_paths
 
 
@@ -72,6 +73,8 @@ def test_ufi_does_not_index_itself(tmp_path, capsys):
         (["scan"], "scan_root_invalid"),
         (["scan", "--resume", "7"], "scan_not_found"),
         (["scan", "--cancel", "7"], "scan_not_found"),
+        (["scan", "here", "--resume", "7"], "scan_error"),
+        (["scan", "--resume", "7", "--cross-mounts"], "scan_error"),
         (["scan", "/definitely/not/here"], "scan_root_invalid"),
     ],
 )
@@ -116,3 +119,26 @@ def test_interrupt_pauses_and_resumes(tmp_path, capsys, name):
     configure("")
     assert cli.main(["scan", "--resume", "1"]) == 0
     assert "100 folders" in capsys.readouterr().out
+
+
+def test_database_trouble_is_one_clear_error(monkeypatch, capsys):
+    def busy(*_):
+        raise sqlite3.OperationalError("database is locked")
+
+    monkeypatch.setattr(scan_commands, "run", busy)
+    assert cli.main(["scans"]) == 1
+    error = capsys.readouterr().err
+    assert error.startswith("error[database_error]:") and "Traceback" not in error
+
+
+@pytest.mark.skipif(
+    os.name != "posix" or getattr(os, "geteuid", lambda: 1)() == 0,
+    reason="needs a folder this user cannot read",
+)
+def test_unreadable_root_exits_1(root, capsys):
+    root.chmod(0)
+    try:
+        assert cli.main(["scan", str(root)]) == 1
+    finally:
+        root.chmod(0o700)
+    assert "failed" in capsys.readouterr().out

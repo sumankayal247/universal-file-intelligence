@@ -50,13 +50,15 @@ def job_ids(db: sqlite3.Connection) -> list[int]:
 
 
 def set_status(db: sqlite3.Connection, job_id: int, status: ScanStatus) -> None:
+    """Change an unfinished job; a finished or cancelled one is never rewritten."""
     finished = status in (ScanStatus.COMPLETED, ScanStatus.CANCELLED, ScanStatus.FAILED)
-    db.execute(
+    cursor = db.execute(
         "UPDATE scan_jobs SET status = ?,"
-        " finished_at = CASE WHEN ? THEN datetime('now') END WHERE id = ?",
+        " finished_at = CASE WHEN ? THEN datetime('now') END"
+        " WHERE id = ? AND status IN ('pending', 'running', 'paused')",
         (status, finished, job_id),
     )
-    if finished:
+    if finished and cursor.rowcount:
         db.execute("DELETE FROM scan_queue WHERE job_id = ?", (job_id,))
         db.execute("DELETE FROM scan_visited WHERE job_id = ?", (job_id,))
 
@@ -76,7 +78,7 @@ def push(db: sqlite3.Connection, job_id: int, path: bytes) -> None:
 
 def next_folder(db: sqlite3.Connection, job_id: int) -> bytes | None:
     row = db.execute(
-        "SELECT path FROM scan_queue WHERE job_id = ? ORDER BY rowid LIMIT 1", (job_id,)
+        "SELECT path FROM scan_queue WHERE job_id = ? ORDER BY seq LIMIT 1", (job_id,)
     ).fetchone()
     return None if row is None else bytes(row[0])
 

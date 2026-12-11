@@ -1,5 +1,6 @@
 """Scan chosen folders into the index, one folder per transaction. Read-only on disk."""
 
+import contextlib
 import os
 import sqlite3
 import sys
@@ -11,7 +12,7 @@ from pathlib import Path
 from ufi.domain.errors import ScanBusyError, ScanNotFoundError, ScanRootError, ScanStateError
 from ufi.domain.models import ScanStatus
 from ufi.infrastructure.database import index
-from ufi.infrastructure.filesystem import Entry, list_folder, stat_entry
+from ufi.infrastructure.filesystem import Entry, read_folder, stat_entry
 from ufi.platform.locks import file_lock
 
 # Virtual filesystems and system areas that are never worth reading.
@@ -84,20 +85,29 @@ class Scanner:
                 raise ScanStateError(f"scan {job_id} is {status} and cannot be resumed")
             index.set_status(self._db, job_id, ScanStatus.RUNNING)
             try:
+                # The root was a real path when the scan began; a link on it now is new.
+                if os.fsencode(os.path.realpath(root)) != root:
+                    raise OSError(20, "it is now reached through a link")
                 device = stat_entry(root).dev
             except OSError as error:
                 index.set_status(self._db, job_id, ScanStatus.PAUSED)
                 raise ScanRootError(f"cannot read {_shown(root)}: {error.strerror}") from None
             try:
-                self._walk(job_id, root_id, None if cross_mounts else device, should_stop, progress)
+                self._walk(
+                    job_id, root, root_id, None if cross_mounts else device, should_stop, progress
+                )
             except BaseException:
-                index.set_status(self._db, job_id, ScanStatus.PAUSED)
+                # If the database is the trouble, keep the original error.
+                with contextlib.suppress(sqlite3.Error):
+                    index.set_status(self._db, job_id, ScanStatus.PAUSED)
                 raise
         return self.summary(job_id)
 
     def cancel(self, job_id: int) -> None:
-        self._job(job_id)
         with index.transaction(self._db):
+            status = self._job(job_id)[2]
+            if status in (ScanStatus.COMPLETED, ScanStatus.CANCELLED, ScanStatus.FAILED):
+                raise ScanStateError(f"scan {job_id} is already {status}")
             index.set_status(self._db, job_id, ScanStatus.CANCELLED)
 
     def jobs(self) -> list[Summary]:
@@ -133,6 +143,7 @@ class Scanner:
     def _walk(
         self,
         job_id: int,
+        root: bytes,
         root_id: int,
         device: int | None,
         should_stop: Callable[[], bool],
@@ -148,19 +159,19 @@ class Scanner:
             if should_stop():
                 index.set_status(self._db, job_id, ScanStatus.PAUSED)
                 return
-            self._read_folder(job_id, root_id, folder, device)
+            self._read_folder(job_id, root, root_id, folder, device)
             if progress:
                 progress(self.summary(job_id))
             if self._pause:
                 time.sleep(self._pause)
 
-    def _read_folder(self, job_id: int, root_id: int, folder: bytes, device: int | None) -> None:
+    def _read_folder(
+        self, job_id: int, root: bytes, root_id: int, folder: bytes, device: int | None
+    ) -> None:
         # Disk is read before the transaction, so the database is not locked while waiting.
         failure = None
-        listing: list[Entry] = []
         try:
-            own = stat_entry(folder)
-            listing = list_folder(folder)
+            own, listing = read_folder(root, folder)
         except FileNotFoundError:
             # Gone since it was queued; the next scan removes it.
             with index.transaction(self._db):
@@ -170,13 +181,22 @@ class Scanner:
             failure = error.strerror or str(error)
 
         with index.transaction(self._db):
+            if self._job(job_id)[2] is ScanStatus.CANCELLED:
+                return
             index.pop(self._db, job_id, folder)
             if failure is not None:
                 # What an earlier scan knew about this folder is left alone.
                 index.add_error(self._db, job_id, folder, failure)
+                if folder == root:
+                    index.set_status(self._db, job_id, ScanStatus.FAILED)
                 return
-            if not index.first_visit(self._db, job_id, own.dev, own.ino):
-                index.count(self._db, job_id, 0, 0, index.remove_below(self._db, root_id, folder))
+            if device is not None and own.dev != device:
+                # Something was mounted here after the folder was queued.
+                self._forget_below(job_id, root_id, folder)
+                return
+            # Some filesystems report no inode numbers; then a repeat cannot be detected.
+            if own.ino and not index.first_visit(self._db, job_id, own.dev, own.ino):
+                index.remove_below(self._db, root_id, folder)
                 return
             latest = time.time_ns() + 86_400 * 10**9
             index.apply_listing(
@@ -190,10 +210,12 @@ class Scanner:
                 if entry.kind != "dir":
                     continue
                 if self._skipped(entry) or (device is not None and entry.dev != device):
-                    removed = index.remove_below(self._db, root_id, entry.path)
-                    index.count(self._db, job_id, 0, 0, removed)
+                    self._forget_below(job_id, root_id, entry.path)
                 else:
                     index.push(self._db, job_id, entry.path)
+
+    def _forget_below(self, job_id: int, root_id: int, folder: bytes) -> None:
+        index.count(self._db, job_id, 0, 0, index.remove_below(self._db, root_id, folder))
 
     def _skipped(self, entry: Entry) -> bool:
         return entry.path in self._paths or entry.name in self._names

@@ -1,4 +1,5 @@
 import os
+import sys
 
 import pytest
 
@@ -62,3 +63,26 @@ def test_folder_without_permission_raises(tmp_path, mode):
             list_folder(os.fsencode(folder))
     finally:
         folder.chmod(0o700)
+
+
+windows_only = pytest.mark.skipif(sys.platform != "win32", reason="Windows features")
+
+
+@windows_only
+def test_junction_is_a_link_and_is_not_listed_through(tmp_path):
+    import _winapi
+
+    (tmp_path / "folder").mkdir()
+    _winapi.CreateJunction(str(tmp_path / "folder"), str(tmp_path / "junction"))
+    assert listing(tmp_path)[b"junction"].kind == "link"
+    with pytest.raises(OSError):
+        list_folder(os.fsencode(tmp_path / "junction"))
+
+
+@windows_only
+def test_hidden_attribute(tmp_path):
+    import ctypes
+
+    (tmp_path / "secret").write_text("x")
+    assert ctypes.windll.kernel32.SetFileAttributesW(str(tmp_path / "secret"), 0x2)
+    assert listing(tmp_path)[b"secret"].hidden
