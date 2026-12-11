@@ -130,6 +130,11 @@ This file records decisions and constraints established during product planning.
 **Decision:** Exact copies: same size, then first and last 64 KiB, then SHA-256; hashes reused while size, times and identity match. Similar pictures: difference hash, "very likely" within 4 bits and "possibly" within 10; Pillow is an optional `images` extra, not in the default build (release packaging decides in Phase 11). Video similarity is not built (D-012).
 **Evidence:** specs/2026-12-11-phase-4-duplicates-design.md, tests/test_duplicates.py, tests/test_similar.py.
 
+## D-027 — Identification and extraction
+**Status:** Decided by the builder under the owner's standing go-ahead (2026-12-11); open to review
+**Decision:** Our own signature table and standard-library readers, no libmagic. Fixed limits on bytes read, unpacked, kept and entries listed; XML with a document type is refused; nothing is unpacked to disk. PDF text needs the optional `pdf` extra (pypdf) and runs in a separate process with time and memory limits; it is not available in packaged builds yet. Extracted text is stored in the local database.
+**Evidence:** specs/2026-12-11-phase-5-identification-design.md, tests/test_extractors.py, tests/test_extraction.py.
+
 ## Open decisions
 
 - Minimum supported Windows versions. Mint and antiX verification (D-018).

@@ -1,13 +1,11 @@
 """The "ufi duplicates" command."""
 
 import argparse
-import signal
 import sys
-from collections.abc import Callable
-from types import FrameType
 from typing import Any
 
 from ufi.app.bootstrap import AppContext
+from ufi.app.interrupt import interruptible
 from ufi.app.usage_commands import human
 from ufi.application.duplicates import Duplicates, Report
 from ufi.application.storage import Storage
@@ -30,7 +28,7 @@ def run(context: AppContext, args: argparse.Namespace) -> int:
     if args.path is not None:
         Storage(context.db).children(args.path)  # says so if the folder was never scanned
     duplicates = Duplicates(context.db)
-    with _interruptible() as should_stop:
+    with interruptible() as should_stop:
         if args.similar_images:
             report = duplicates.similar_images(args.path, should_stop)
         else:
@@ -52,24 +50,6 @@ def run(context: AppContext, args: argparse.Namespace) -> int:
         print("stopped early; run again to continue from here", file=sys.stderr)
         return 130
     return 0
-
-
-class _interruptible:
-    """Turn Ctrl+C and SIGTERM into a question the long loop can ask."""
-
-    def __enter__(self) -> Callable[[], bool]:
-        self._stop = False
-        self._before = {
-            number: signal.signal(number, self._ask) for number in (signal.SIGINT, signal.SIGTERM)
-        }
-        return lambda: self._stop
-
-    def _ask(self, _signal: int, _frame: FrameType | None) -> None:
-        self._stop = True
-
-    def __exit__(self, *_: object) -> None:
-        for number, handler in self._before.items():
-            signal.signal(number, handler)
 
 
 def _exact(report: Report, limit: int) -> None:
