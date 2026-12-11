@@ -21,6 +21,8 @@ and for Windows, `legacy` for glibc 2.28 to 2.33.
     uv run ufi scan ~/Documents          # index a folder (read-only); Ctrl+C pauses
     uv run ufi scan --resume 1           # continue; --cancel 1 gives it up
     uv run ufi scans                     # list scans
+    uv run ufi usage                     # scanned folders and disk space
+    uv run ufi usage ~/Documents         # drill down; --largest --types --old 365 --growth
     uv run pytest -q
     uv run ruff format --check . && uv run ruff check . && uv run mypy
 

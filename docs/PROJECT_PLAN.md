@@ -73,13 +73,16 @@ All phases begin as **Not started**.
 **Acceptance:** Tests cover permission failures, symlinks, mount boundaries, large trees, cancellation, interrupted scans, and recovery on both platforms.
 
 ### Phase 3 — Storage intelligence
-- [ ] Aggregate bytes and file counts by drive, directory, category, and file type.
-- [ ] Identify largest files and folders.
-- [ ] Build treemap-ready data structures.
-- [ ] Detect old downloads and stale candidates without assuming access time is reliable.
-- [ ] Track storage snapshots and growth trends.
-- [ ] Add filters, sorting, and drill-down queries.
-- [ ] Ensure analysis does not copy file contents unnecessarily.
+
+**Status:** Done on Linux (2026-12-11), command line only: `ufi usage`. Treemap drawing belongs to Phase 10; the data it needs is ready. Windows is checked only on GitHub's Windows runner.
+
+- [x] Aggregate bytes and file counts by drive, directory, category, and file type.
+- [x] Identify largest files and folders.
+- [x] Build treemap-ready data structures.
+- [x] Detect old downloads and stale candidates without assuming access time is reliable.
+- [x] Track storage snapshots and growth trends.
+- [x] Add filters, sorting, and drill-down queries.
+- [x] Ensure analysis does not copy file contents unnecessarily.
 
 **Acceptance:** Aggregates reconcile with scanner data; large-directory analysis remains responsive; UI and CLI results agree.
 

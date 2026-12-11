@@ -9,6 +9,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from ufi.application.storage import forget_totals, record_snapshot
 from ufi.domain.errors import ScanBusyError, ScanNotFoundError, ScanRootError, ScanStateError
 from ufi.domain.models import ScanStatus
 from ufi.infrastructure.database import index
@@ -154,7 +155,10 @@ class Scanner:
                 return
             folder = index.next_folder(self._db, job_id)
             if folder is None:
-                index.set_status(self._db, job_id, ScanStatus.COMPLETED)
+                with index.transaction(self._db):
+                    if self._job(job_id)[2] is ScanStatus.RUNNING:
+                        record_snapshot(self._db, root_id, root, job_id)
+                        index.set_status(self._db, job_id, ScanStatus.COMPLETED)
                 return
             if should_stop():
                 index.set_status(self._db, job_id, ScanStatus.PAUSED)
@@ -184,6 +188,9 @@ class Scanner:
             if self._job(job_id)[2] is ScanStatus.CANCELLED:
                 return
             index.pop(self._db, job_id, folder)
+            # Saved totals must never outlive a change to the index, even one made while
+            # someone is looking at usage, so they go in the same transaction.
+            forget_totals(self._db, root_id)
             if failure is not None:
                 # What an earlier scan knew about this folder is left alone.
                 index.add_error(self._db, job_id, folder, failure)

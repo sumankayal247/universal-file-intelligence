@@ -1,5 +1,6 @@
 """SQLite connection and numbered schema migrations."""
 
+import contextlib
 import sqlite3
 from collections.abc import Iterator
 from importlib import resources
@@ -45,6 +46,7 @@ def open_database(
             db.execute("PRAGMA busy_timeout = 30000")
             db.execute("PRAGMA foreign_keys = ON")
             _migrate(db, path, migrations)
+            _use_write_ahead_log(db)
             if verify:
                 _check_integrity(db, path)
         except BaseException:
@@ -54,6 +56,14 @@ def open_database(
         kind = DatabaseDamagedError if "malformed" in str(error) else DatabaseError
         raise kind(f"cannot use the database {path}: {error}") from error
     return db
+
+
+def _use_write_ahead_log(db: sqlite3.Connection) -> None:
+    """Let usage and the window read while a scan writes."""
+    # Switching needs the database to itself; if another process holds it, try next time.
+    with contextlib.suppress(sqlite3.OperationalError):
+        db.execute("PRAGMA journal_mode = WAL")
+        db.execute("PRAGMA synchronous = NORMAL")
 
 
 def _check_integrity(db: sqlite3.Connection, path: Path) -> None:

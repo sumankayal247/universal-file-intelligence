@@ -120,6 +120,11 @@ This file records decisions and constraints established during product planning.
 **Decision:** One folder per database transaction with a saved queue; single threaded. Links and junctions are never followed; a link given as the scan root is resolved. A scan stays on the root's filesystem unless asked. A folder is read once per scan by device and inode. Paths are stored as bytes. Starting a new scan of a root cancels its paused one. A scan that cannot read its root is marked failed and keeps the earlier index. Nested roots are indexed separately, so totals across roots must not simply be added.
 **Evidence:** specs/2026-12-11-phase-2-scanner-design.md and tests/test_scanner.py.
 
+## D-025 — Storage figures
+**Status:** Decided by the builder under the owner's standing go-ahead (2026-12-11); open to review
+**Decision:** Apparent sizes in decimal units; a hard-linked file counts once, on its first path; categories from extensions until Phase 5; folder totals rebuilt after each scan with a saved snapshot; "old" uses modification time only.
+**Evidence:** specs/2026-12-11-phase-3-storage-design.md, tests/test_storage.py.
+
 ## Open decisions
 
 - Minimum supported Windows versions. Mint and antiX verification (D-018).
