@@ -4,8 +4,9 @@ import os
 import stat
 import sys
 from dataclasses import dataclass
+from typing import BinaryIO
 
-__all__ = ["Entry", "list_folder", "read_folder", "stat_entry"]
+__all__ = ["Entry", "list_folder", "open_file", "read_folder", "stat_entry"]
 
 
 @dataclass(frozen=True)
@@ -39,19 +40,53 @@ def read_folder(root: bytes, path: bytes) -> tuple[Entry, list[Entry]]:
     parts = [] if below == b"." else below.split(os.fsencode(os.sep))
     if sys.platform == "win32":
         return _read_windows(root, path, parts)
-    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    folder = _open_folder(root, parts)
+    try:
+        own = _entry(path, os.path.basename(path), os.fstat(folder))
+        names = [os.fsencode(name) for name in os.listdir(folder)]
+        return own, _entries(path, names, folder)
+    finally:
+        os.close(folder)
+
+
+def _open_folder(root: bytes, parts: list[bytes]) -> int:
     # Each step is opened from the folder before it, so nothing can be swapped underneath.
+    flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
     folder = os.open(root, flags)
     try:
         for part in parts:
             deeper = os.open(part, flags, dir_fd=folder)
             os.close(folder)
             folder = deeper
-        own = _entry(path, os.path.basename(path), os.fstat(folder))
-        names = [os.fsencode(name) for name in os.listdir(folder)]
-        return own, _entries(path, names, folder)
+    except BaseException:
+        os.close(folder)
+        raise
+    return folder
+
+
+def open_file(root: bytes, path: bytes) -> BinaryIO:
+    """Open a regular file below root for reading, following no link on the way."""
+    parts = os.path.relpath(path, root).split(os.fsencode(os.sep))
+    if sys.platform == "win32":
+        current = root
+        for part in parts:
+            if _kind(os.lstat(current)) != "dir":
+                raise NotADirectoryError(20, "reached through a link")
+            current = os.path.join(current, part)
+        if _kind(os.lstat(path)) != "file":
+            raise OSError(22, "not a regular file")
+        return open(path, "rb")
+    folder = _open_folder(root, parts[:-1])
+    try:
+        # O_NONBLOCK so that a pipe put in the file's place cannot hang us.
+        fd = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=folder)
     finally:
         os.close(folder)
+    handle = os.fdopen(fd, "rb")
+    if not stat.S_ISREG(os.fstat(fd).st_mode):
+        handle.close()
+        raise OSError(22, "not a regular file")
+    return handle
 
 
 def _read_windows(root: bytes, path: bytes, parts: list[bytes]) -> tuple[Entry, list[Entry]]:
