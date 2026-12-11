@@ -32,6 +32,9 @@ def trim(dist: Path) -> None:
     only(qt / "qml", KEEP_QML)
     only(qt / "qml/QtQuick", KEEP_QUICK)
     only(qt / "qml/QtQuick/Controls", KEEP_STYLES)
+    # These image readers pull in QtSvg and QtPdf, which parse file content we never show.
+    for name in ("libqsvg.so", "libqpdf.so"):
+        (qt / "plugins/imageformats" / name).unlink(missing_ok=True)
     # Drop Qt libraries that nothing left in the folder links to, until none remain.
     while True:
         elves = [p for p in dist.rglob("*") if p.is_file() and not p.is_symlink()

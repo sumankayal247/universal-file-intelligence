@@ -82,7 +82,7 @@ Technology choices are provisional until validated with prototypes, dependency a
 | Initial architecture proposal | Documented; needs validation |
 | Project roadmap | Drafted |
 | Application implementation | Not started |
-| Automated tests | Not started |
+| Automated tests | Prototype experiments only |
 | Windows release | Not started (support in progress; untested) |
 | Linux release | Not started |
 | MCP server implementation | Not started |

@@ -11,11 +11,12 @@ yet on the old build base). Same window in each: sidebar, folder tree, treemap, 
 |---|---:|---:|
 | Widgets, PyInstaller default | 178 MB | 48 MB |
 | QML, PyInstaller default | 480 MB | 130 MB |
-| Widgets, trimmed | 169 MB | 47 MB |
-| QML, trimmed | 181 MB | 48 MB |
+| Widgets, trimmed | 164 MB | 44 MB |
+| QML, trimmed | 175 MB | 46 MB |
 
 PyInstaller's default QML build includes the whole QtWebEngine browser (199 MB), which the
-window does not use. `packaging/trim.py` removes unused Qt parts; both trimmed builds were
+window does not use. `packaging/trim.py` removes unused Qt parts, including the SVG and PDF
+image readers; both trimmed builds were
 started again on Wayland and X11.
 
 Against the targets: installed size misses the 150 MB aim and is within the 200 MB upper

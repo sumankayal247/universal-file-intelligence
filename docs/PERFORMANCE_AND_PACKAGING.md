@@ -21,6 +21,10 @@ These are product goals, not verified facts or guarantees. PySide6 and Python ru
 
 Do not compromise security, correctness, accessibility, or required functionality solely to meet a size target. If the measured build is larger, publish the result and optimize based on evidence.
 
+**Measured (2026-12-11, Linux, prototype window only):** trimmed Qt Widgets build 164 MB
+installed and 44 MB as `.tar.xz`. This misses the 150 MB aim and is within the 200 MB upper
+target, before the MCP SDK or any features are added. See validation/02-packaging-and-ui.md.
+
 ## 3. Dependency strategy
 
 - Bundle only the Qt modules actually used.

@@ -25,15 +25,18 @@ Build a professional, offline-first file intelligence suite for Windows and Linu
 All phases begin as **Not started**.
 
 ### Phase 0 — Product and technical validation
-- [ ] Confirm supported Windows versions and Linux distributions.
-- [ ] Prototype PySide6 packaging on Windows and Linux.
-- [ ] Measure the bundled size of a minimal PySide6 application.
-- [ ] Prototype the core engine without GUI imports.
-- [ ] Validate MCP SDK transport choices and client compatibility.
-- [ ] Compare local IPC/API options and document security implications.
-- [ ] Audit candidate dependencies, licenses, and maintenance health.
-- [ ] Define baseline hardware and performance test datasets.
-- [ ] Record high-impact decisions in DECISIONS.md.
+
+**Status:** In progress. Results are in `docs/validation/`.
+
+- [ ] Confirm supported Windows versions and Linux distributions. *Linux floor proposed; no other distribution tested yet.*
+- [ ] Prototype PySide6 packaging on Windows and Linux. *Linux: built on Ubuntu 24.04 only.*
+- [ ] Measure the bundled size of a minimal PySide6 application. *Linux: 164 MB installed, 44 MB download.*
+- [x] Prototype the core engine without GUI imports.
+- [ ] Validate MCP SDK transport choices and client compatibility. *STDIO works with the SDK client and Claude Code; offline run and HTTP not tested.*
+- [x] Compare local IPC/API options and document security implications.
+- [x] Audit candidate dependencies, licenses, and maintenance health. *Raised D-023.*
+- [x] Define baseline hardware and performance test datasets.
+- [x] Record high-impact decisions in DECISIONS.md.
 
 **Acceptance:** High-risk architecture choices have evidence from prototypes; packaging and compatibility assumptions are measured.
 

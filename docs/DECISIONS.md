@@ -84,14 +84,43 @@ This file records decisions and constraints established during product planning.
 **Reason:** A Linux machine is available for development and testing; a Windows machine is not.
 **Implication:** Keep platform-specific code behind adapters from the start. Do not claim Windows support. Windows items in acceptance criteria stay open.
 
+## D-018 — Linux compatibility floor
+**Status:** Target accepted by the owner (older and varied distributions); the exact floor is proposed and untested
+**Decision:** 64-bit x86 with glibc 2.28 or newer; release builds made on an old base; no 32-bit window.
+**Evidence:** validation/01-distributions.md. A build made on Ubuntu 24.04 needs glibc 2.38.
+
+## D-019 — Python version
+**Status:** Proposed
+**Decision:** Python 3.12, bundled with the application, managed with uv and a lock file.
+
+## D-020 — Desktop toolkit
+**Status:** Proposed
+**Decision:** Qt Widgets rather than QML.
+**Evidence:** validation/02-packaging-and-ui.md: less than half the memory and a faster start.
+
+## D-021 — Local API transport
+**Status:** Proposed
+**Decision:** Unix socket on Linux behind a transport interface; no network listener by default.
+**Evidence:** validation/05-local-api.md.
+
+## D-022 — MCP transport and SDK
+**Status:** Proposed
+**Decision:** STDIO first, with `mcp` pinned to 2.3.0.
+**Evidence:** validation/04-mcp.md.
+
+## D-023 — Qt version against compatibility
+**Status:** Open, owner to decide
+**Problem:** PySide6 6.9.3 runs on glibc 2.28 but has published Qt flaws with no further free fixes; patched 6.11.3 needs glibc 2.34.
+**Options:** (a) one build on 6.9.3; (b) one build on 6.11.3 or newer, dropping Debian 10 and 11, Ubuntu 20.04, Mint 20 and antiX 19 and 21; (c) a current build for glibc 2.34 and newer, plus a legacy build on 6.9.3 whose unfixed flaws are stated.
+**Recommendation:** (c).
+**Evidence:** validation/06-dependencies.md.
+
 ## Open decisions
 
-- Minimum supported Windows versions and Linux distributions.
-- Exact Python version and dependency management strategy.
-- PySide6 packaging approach and Qt module selection.
+- Minimum supported Windows versions. Verification of the Linux floor (D-018).
+- Qt version (D-023).
 - MCP SDK version, transports, and client compatibility matrix.
 - Persistent local service versus on-demand process lifecycle.
-- Local API versus IPC choice.
 - Exact database schema and file identity model.
 - Filesystem event strategy on Windows and Linux.
 - Supported document, archive, image, audio, and video formats.
