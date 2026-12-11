@@ -40,7 +40,7 @@ def run(context: AppContext, args: argparse.Namespace) -> int:
     if report.mismatched:
         print(f"  {report.mismatched} with a misleading extension")
     for path, reason in report.errors[:5]:
-        print(f"could not read {path}: {reason}")
+        print(f"could not read {_printable(path)}: {_printable(reason)}")
     if len(report.errors) > 5:
         print(f"and {len(report.errors) - 5} more that could not be read")
     if not report.complete:

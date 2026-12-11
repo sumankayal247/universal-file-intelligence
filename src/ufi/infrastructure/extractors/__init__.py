@@ -16,6 +16,7 @@ from ufi.infrastructure.extractors.identify import disagrees, encoding, identify
 __all__ = ["VERSION", "Result", "examine", "limits"]
 
 VERSION = 1  # raise when results would change, so that files are read again
+_NEW_OFFICE = (".docx", ".docm", ".xlsx", ".xlsm", ".pptx", ".pptm")
 
 
 @dataclass
@@ -25,6 +26,7 @@ class Result:
     meta: dict[str, object] = field(default_factory=dict)
     text: str = ""
     extension_disagrees: bool = False
+    retry: bool = False  # the outcome depended on the moment, not only on the file
 
 
 def examine(handle: BinaryIO, name: str, want_text: bool = True) -> Result:
@@ -40,11 +42,16 @@ def examine(handle: BinaryIO, name: str, want_text: bool = True) -> Result:
         result.status, result.text = "encrypted", ""
     except MemoryError:
         result.status, result.text = "too_large", ""
-    except OSError:
-        raise  # the file could not be read, which is not the same as being broken
+    except OSError as error:
+        if error.errno is not None:
+            raise  # the file could not be read, which is not the same as being broken
+        result.status, result.text = "damaged", ""  # a decompressor rejecting its input
     except Exception:  # decoders of hostile data can raise almost anything
         result.status, result.text = "damaged", ""
-    result.extension_disagrees = disagrees(result.kind, name)
+    protected = result.kind == "legacy-office" and name.lower().endswith(_NEW_OFFICE)
+    if protected:  # a password-protected Office file is stored in the old container
+        result.status = "encrypted"
+    result.extension_disagrees = not protected and disagrees(result.kind, name)
     return result
 
 
@@ -153,7 +160,7 @@ def _plain_text(handle: BinaryIO, head: bytes, result: Result) -> None:
 def _pdf(handle: BinaryIO, result: Result) -> None:
     # A frozen build has no separate Python to run the worker with.
     if getattr(sys, "frozen", False) or importlib.util.find_spec("pypdf") is None:
-        result.status = "unsupported"
+        result.status, result.retry = "unsupported", True
         return
     handle.seek(0)
     data = handle.read(limits.MAX_READ + 1)
@@ -163,17 +170,23 @@ def _pdf(handle: BinaryIO, result: Result) -> None:
         done = subprocess.run(
             [
                 sys.executable,
+                # Isolated: nothing in the current folder or the environment is imported.
+                "-I",
                 "-m",
                 "ufi.infrastructure.extractors.pdf_worker",
                 str(limits.MAX_TEXT),
             ],
             input=data,
-            capture_output=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
             timeout=limits.SECONDS,
+            # So that Ctrl+C reaches us, which stops between files, and not the reader.
+            start_new_session=sys.platform != "win32",
+            creationflags=getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0),
         )
         answer = json.loads(done.stdout)
         result.status, result.text = answer["status"], answer["text"]
     except subprocess.TimeoutExpired:
-        raise containers.TooLarge("took too long to read") from None
+        result.status, result.retry = "too_large", True
     except (ValueError, KeyError):
-        result.status = "damaged"  # the worker died
+        result.status, result.retry = "damaged", True  # the reader died; look again later

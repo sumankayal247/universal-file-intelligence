@@ -1,10 +1,12 @@
 import io
+import struct
 import zipfile
 
 import pytest
 
 from tests import samples
-from ufi.infrastructure.extractors import Result, examine, limits
+from ufi.infrastructure import extractors
+from ufi.infrastructure.extractors import Result, containers, examine, limits
 
 
 def run(data, name="file"):
@@ -162,3 +164,73 @@ def test_nothing_is_unpacked_to_disk(tmp_path, monkeypatch):
     run(samples.zipped({"../escape": "x", "/abs": "y"}, zipfile.ZIP_STORED))
     run(samples.tar({"../escape": b"x"}))
     assert list(tmp_path.iterdir()) == []
+
+
+def test_pdf_worker_ignores_python_files_in_the_current_folder(tmp_path, monkeypatch):
+    marker = tmp_path / "ran"
+    for name in ("pypdf.py", "json.py", "logging.py"):
+        (tmp_path / name).write_text(f"open({str(marker)!r}, 'w').close()\n")
+    monkeypatch.chdir(tmp_path)
+    result = run(samples.pdf())
+    assert not marker.exists() and result.text.strip() == "Hello PDF"
+
+
+def test_zip64_record_cannot_hide_the_entry_count(monkeypatch):
+    data = bytearray(samples.zipped({str(n): "" for n in range(70_000)}, zipfile.ZIP_STORED))
+    end = data.rfind(b"PK\x05\x06")
+    struct.pack_into("<HHI", data, end + 8, 1, 1, 46)  # the short record now says "1 entry"
+    monkeypatch.setattr(
+        containers.zipfile, "ZipFile", lambda *_: pytest.fail("the whole list was loaded")
+    )
+    assert run(bytes(data)).status == "too_large"
+
+
+def test_huge_tar_name_header_is_not_loaded():
+    assert run(samples.tar({"n" * 2_000_000: b"x"})).status == "too_large"
+
+
+def test_corrupt_bzip2_member_is_damaged_not_unreadable():
+    data = bytearray(samples.zipped({"word/document.xml": "x" * 5000}, zipfile.ZIP_BZIP2))
+    start = data.find(b"BZh")
+    data[start + 10 : start + 20] = b"\xff" * 10
+    assert run(bytes(data)).status == "damaged"
+
+
+def test_a_real_read_error_is_still_raised():
+    class Failing(io.BytesIO):
+        def read(self, *_):
+            raise OSError(5, "Input/output error")
+
+    with pytest.raises(OSError):
+        examine(Failing(b"x"), "file")
+
+
+@pytest.mark.parametrize(
+    "data, name",
+    [
+        (b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\0" * 64, "Thumbs.db"),
+        (b"\xff\xf3\x90\0" + b"\0" * 64, "voice.mp3"),
+        (b"\xff\xfa\x90\0" + b"\0" * 64, "song.mp3"),
+        (b"ID3\3\0\0\0", "song.flac"),
+        (b"%!PS-Adobe-3.0\n", "logo.ai"),
+        (b"\0\1\2\3" * 40, "old.mov"),
+    ],
+)
+def test_common_files_are_not_called_misleading(data, name):
+    assert run(data, name).extension_disagrees is False
+
+
+@pytest.mark.parametrize("name", ["locked.docx", "locked.XLSX", "locked.pptx"])
+def test_password_protected_office_files_are_encrypted(name):
+    result = run(b"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" + b"\0" * 64, name)
+    assert (result.status, result.extension_disagrees) == ("encrypted", False)
+
+
+def test_results_that_depend_on_the_moment_are_marked_for_retry(monkeypatch):
+    monkeypatch.setattr(limits, "SECONDS", 0)
+    slow = run(samples.pdf())
+    assert slow.retry and slow.status == "too_large"
+    monkeypatch.setattr(extractors.importlib.util, "find_spec", lambda _: None)
+    missing = run(samples.pdf())
+    assert missing.retry and missing.status == "unsupported"
+    assert not run(samples.docx()).retry

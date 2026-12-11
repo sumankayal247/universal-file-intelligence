@@ -132,7 +132,7 @@ This file records decisions and constraints established during product planning.
 
 ## D-027 — Identification and extraction
 **Status:** Decided by the builder under the owner's standing go-ahead (2026-12-11); open to review
-**Decision:** Our own signature table and standard-library readers, no libmagic. Fixed limits on bytes read, unpacked, kept and entries listed; XML with a document type is refused; nothing is unpacked to disk. PDF text needs the optional `pdf` extra (pypdf) and runs in a separate process with time and memory limits; it is not available in packaged builds yet. Extracted text is stored in the local database.
+**Decision:** Our own signature table and standard-library readers, no libmagic. Fixed limits on bytes read, unpacked, kept and entries listed; XML with a document type is refused; nothing is unpacked to disk. PDF text needs the optional `pdf` extra (pypdf) and runs in a separate process with time and memory limits; it is not available in packaged builds yet. **Known gap:** on Windows the PDF reader has a time limit but no memory limit. Extracted text is stored in the local database.
 **Evidence:** specs/2026-12-11-phase-5-identification-design.md, tests/test_extractors.py, tests/test_extraction.py.
 
 ## Open decisions

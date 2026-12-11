@@ -1,9 +1,8 @@
 """ZIP-based documents and archives, read within limits. Nothing is written to disk."""
 
-import struct
 import tarfile
 import zipfile
-from typing import BinaryIO
+from typing import BinaryIO, cast
 from xml.parsers import expat
 
 from ufi.infrastructure.extractors import limits
@@ -19,14 +18,14 @@ class Encrypted(Exception):
 
 def open_zip(handle: BinaryIO) -> zipfile.ZipFile:
     """Check the size of the list of contents before zipfile loads it."""
-    end = handle.seek(0, 2)
-    handle.seek(max(end - 66_000, 0))
-    tail = handle.read()
-    position = tail.rfind(b"PK\x05\x06")
-    if position >= 0 and len(tail) >= position + 20:
-        entries, size = struct.unpack_from("<HI", tail, position + 10)
-        if entries > limits.MAX_ENTRIES or size > limits.MAX_DIRECTORY:
-            raise TooLarge(f"{entries} entries")
+    # zipfile's own reader of the end records, so that the figures checked here (including
+    # the ZIP64 ones) are exactly the figures it will act on. Python is pinned to 3.12.
+    record = zipfile._EndRecData(handle)  # type: ignore[attr-defined]
+    if record is None:
+        raise zipfile.BadZipFile("no list of contents")
+    entries, size = record[4], record[5]
+    if entries > limits.MAX_ENTRIES or size > limits.MAX_DIRECTORY:
+        raise TooLarge(f"{entries} entries")
     handle.seek(0)
     archive = zipfile.ZipFile(handle)
     if len(archive.infolist()) > limits.MAX_ENTRIES:
@@ -127,11 +126,24 @@ def xml_text(data: bytes, only: tuple[str, ...] = ()) -> tuple[str, bool]:
     return "".join(parts), False
 
 
+class _SmallReads:
+    """tarfile loads long names and extension headers whole; refuse absurd ones."""
+
+    def __init__(self, handle: BinaryIO) -> None:
+        self.seek, self.tell = handle.seek, handle.tell
+        self._handle = handle
+
+    def read(self, size: int = -1) -> bytes:
+        if not 0 <= size <= 1_000_000:
+            raise TooLarge("a header larger than the limit")
+        return self._handle.read(size)
+
+
 def tar_summary(handle: BinaryIO) -> dict[str, int]:
     """Entries and unpacked size of an uncompressed tar, found by seeking between headers."""
     handle.seek(0)
     entries = size = 0
-    with tarfile.open(fileobj=handle, mode="r:") as archive:
+    with tarfile.open(fileobj=cast(BinaryIO, _SmallReads(handle)), mode="r:") as archive:
         while member := archive.next():
             entries += 1
             size += member.size

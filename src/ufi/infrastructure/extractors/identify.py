@@ -14,7 +14,7 @@ EXTENSIONS = {
     "matroska": "mkv webm mka",
     "avi": "avi",
     "wav": "wav",
-    "mp3": "mp3",
+    "mp3": "mp3 flac aac",  # an ID3 tag can precede other audio
     "flac": "flac",
     "ogg": "ogg oga ogv opus",
     "pdf": "pdf ai",
@@ -39,8 +39,8 @@ EXTENSIONS = {
 }
 # Extensions that promise a particular binary format.
 KNOWN = {extension for listed in EXTENSIONS.values() for extension in listed.split()}
-# Containers are often used under their own extensions, so a plain ZIP is never "wrong".
-_ANY_NAME = {"zip", "text", "empty", "unknown"}
+# Extensions that many unrelated programs use for their own files.
+_GENERIC = {"db", "bin", "dat", "o", "sys", "ai"}
 
 _PREFIXES = (
     (b"\x89PNG\r\n\x1a\n", "png"),
@@ -52,7 +52,6 @@ _PREFIXES = (
     (b"MM\0*", "tiff"),
     (b"\x1a\x45\xdf\xa3", "matroska"),
     (b"ID3", "mp3"),
-    (b"\xff\xfb", "mp3"),
     (b"fLaC", "flac"),
     (b"OggS", "ogg"),
     (b"%PDF-", "pdf"),
@@ -79,6 +78,9 @@ def identify(head: bytes) -> str:
         return {b"WAVE": "wav", b"AVI ": "avi", b"WEBP": "webp"}.get(head[8:12], "unknown")
     if head[4:8] == b"ftyp":
         return "mp4"
+    # An MPEG layer III frame header; the UTF-16 mark FF FE does not match this.
+    if len(head) > 1 and head[0] == 0xFF and head[1] & 0xE6 == 0xE2:
+        return "mp3"
     for prefix, kind in _PREFIXES:
         if head.startswith(prefix):
             # "BM" and "MZ" are short enough to begin ordinary text.
@@ -111,7 +113,10 @@ def disagrees(kind: str, name: str) -> bool:
     if not dot or not stem:
         return False
     extension = extension.lower()
-    if kind in _ANY_NAME:
-        # Only a text or unknown file wearing a media or document extension is odd.
-        return kind != "zip" and extension in KNOWN - {"db", "bin", "sys", "o", "dat"}
+    # Containers are used under all sorts of extensions, and "unknown" may only mean a
+    # variant we do not recognise.
+    if extension in _GENERIC or kind in ("zip", "unknown", "empty"):
+        return False
+    if kind == "text":
+        return extension in KNOWN  # words wearing a picture or document extension
     return extension not in EXTENSIONS.get(kind, "").split() and extension in KNOWN | {"zip", "txt"}

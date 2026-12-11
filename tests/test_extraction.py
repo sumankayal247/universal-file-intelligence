@@ -7,6 +7,7 @@ from ufi.app import cli
 from ufi.application import extraction as extraction_module
 from ufi.application.extraction import Extraction
 from ufi.application.scanner import Scanner
+from ufi.infrastructure import extractors
 from ufi.infrastructure.database import open_database
 
 posix_only = pytest.mark.skipif(os.name != "posix", reason="POSIX filesystem features")
@@ -132,3 +133,31 @@ def test_extract_command(root, capsys):
 def test_extract_needs_a_scan(tmp_path, capsys):
     assert cli.main(["extract", str(tmp_path)]) == 1
     assert capsys.readouterr().err.startswith("error[not_scanned]:")
+
+
+def test_a_result_that_should_be_retried_is_read_again(db, tmp_path, root, monkeypatch):
+    (root / "paper.pdf").write_bytes(samples.pdf())
+    os.utime(root / "paper.pdf", (1_600_000_100,) * 2)
+    scan(db, tmp_path, root)
+    monkeypatch.setattr(extractors.importlib.util, "find_spec", lambda _: None)
+    Extraction(db).run()
+    assert stored(db, "paper.pdf")[1] == "unsupported"
+    monkeypatch.undo()
+    again = Extraction(db).run()
+    assert again.processed == 1
+    assert stored(db, "paper.pdf")[3].strip() == "Hello PDF"
+
+
+@posix_only
+def test_odd_names_are_shown_safely(db, tmp_path, capsys):
+    base = tmp_path / "odd"
+    base.mkdir()
+    (base / "bad\x1b[31m").write_text("x")
+    assert cli.main(["scan", str(base)]) == 0
+    (base / "bad\x1b[31m").chmod(0)
+    capsys.readouterr()
+    try:
+        assert cli.main(["extract", str(base)]) == 0
+    finally:
+        (base / "bad\x1b[31m").chmod(0o600)
+    assert "\x1b" not in capsys.readouterr().out

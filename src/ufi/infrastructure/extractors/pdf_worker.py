@@ -7,6 +7,17 @@ import io
 import json
 import logging
 import sys
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from pypdf import PdfReader
+
+
+def _opens_without_password(reader: "PdfReader") -> bool:
+    try:
+        return bool(reader.decrypt(""))
+    except Exception:  # for example AES, which needs a library we do not ship
+        return False
 
 
 def main(max_text: int) -> None:
@@ -20,7 +31,7 @@ def main(max_text: int) -> None:
     status, parts, length = "done", [], 0
     try:
         reader = PdfReader(io.BytesIO(sys.stdin.buffer.read()))
-        if reader.is_encrypted and not reader.decrypt(""):
+        if reader.is_encrypted and not _opens_without_password(reader):
             status = "encrypted"
         else:
             for page in reader.pages:

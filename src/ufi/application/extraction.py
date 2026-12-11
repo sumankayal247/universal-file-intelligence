@@ -89,7 +89,7 @@ class Extraction:
                 (
                     root_id,
                     path,
-                    VERSION,
+                    0 if result.retry else VERSION,  # 0 never counts as done
                     result.status,
                     result.kind,
                     int(result.extension_disagrees),
