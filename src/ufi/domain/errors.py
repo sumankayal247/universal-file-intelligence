@@ -55,5 +55,9 @@ class ScanStateError(ScanError):
     code = "scan_not_resumable"
 
 
+class NotScannedError(UfiError):
+    code = "not_scanned"
+
+
 class PlatformUnsupportedError(UfiError):
     code = "platform_unsupported"

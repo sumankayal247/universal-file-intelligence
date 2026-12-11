@@ -9,6 +9,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from ufi.application.storage import forget_totals, record_snapshot
 from ufi.domain.errors import ScanBusyError, ScanNotFoundError, ScanRootError, ScanStateError
 from ufi.domain.models import ScanStatus
 from ufi.infrastructure.database import index
@@ -84,6 +85,7 @@ class Scanner:
             if status in (ScanStatus.COMPLETED, ScanStatus.CANCELLED, ScanStatus.FAILED):
                 raise ScanStateError(f"scan {job_id} is {status} and cannot be resumed")
             index.set_status(self._db, job_id, ScanStatus.RUNNING)
+            forget_totals(self._db, root_id)  # they are stale as soon as folders are read
             try:
                 # The root was a real path when the scan began; a link on it now is new.
                 if os.fsencode(os.path.realpath(root)) != root:
@@ -154,7 +156,10 @@ class Scanner:
                 return
             folder = index.next_folder(self._db, job_id)
             if folder is None:
-                index.set_status(self._db, job_id, ScanStatus.COMPLETED)
+                with index.transaction(self._db):
+                    if self._job(job_id)[2] is ScanStatus.RUNNING:
+                        record_snapshot(self._db, root_id, root, job_id)
+                        index.set_status(self._db, job_id, ScanStatus.COMPLETED)
                 return
             if should_stop():
                 index.set_status(self._db, job_id, ScanStatus.PAUSED)
