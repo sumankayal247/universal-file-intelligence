@@ -7,7 +7,7 @@ from pathlib import Path
 
 from ufi import __version__
 from ufi.app.bootstrap import AppContext, start
-from ufi.domain.errors import DisplayError, QtMissingError, UfiError
+from ufi.domain.errors import DisplayError, FolderError, QtMissingError, UfiError
 from ufi.platform import get_paths, has_display
 
 
@@ -21,7 +21,11 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if not args.check and not has_display():
             raise DisplayError("no graphical session found; use ufi --check without one")
-        context = start(get_paths(), Path.home())
+        try:
+            home = Path.home()
+        except RuntimeError as error:
+            raise FolderError(f"cannot find the home folder: {error}") from None
+        context = start(get_paths(home=home), home, verify=args.check)
         try:
             for warning in context.warnings:
                 print(f"warning: {warning}", file=sys.stderr)
@@ -30,6 +34,8 @@ def main(argv: list[str] | None = None) -> int:
             return _window(context, args.smoke_window)
         finally:
             context.close()
+    except KeyboardInterrupt:
+        return 130
     except UfiError as error:
         logging.getLogger("ufi.app").error("%s: %s", error.code, error)
         print(f"error[{error.code}]: {error}", file=sys.stderr)

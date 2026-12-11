@@ -59,6 +59,46 @@ def test_broken_settings(capsys):
     one_line_error(capsys, "config_invalid")
 
 
+def test_startup_error_is_one_line():
+    config_dir = get_paths().config_dir
+    config_dir.mkdir(parents=True)
+    (config_dir / "config.toml").write_text("theme = ")
+    result = run("--check")
+    assert result.returncode == 1
+    lines = result.stderr.strip().splitlines()
+    assert len(lines) == 1 and lines[0].startswith("error[config_invalid]:")
+
+
+@posix_only
+@pytest.mark.skipif(getattr(os, "geteuid", lambda: 1)() == 0, reason="root can write anything")
+def test_read_only_data_folder(capsys):
+    assert cli.main(["--check"]) == 0
+    capsys.readouterr()
+    data_dir = get_paths().data_dir
+    data_dir.chmod(0o500)
+    try:
+        one_line_error(capsys, "folder_unavailable")
+    finally:
+        data_dir.chmod(0o700)
+
+
+def test_no_home_folder(monkeypatch, capsys):
+    def fail():
+        raise RuntimeError("Could not determine home directory.")
+
+    monkeypatch.setattr(cli.Path, "home", fail)
+    one_line_error(capsys, "folder_unavailable")
+
+
+def test_ctrl_c_is_quiet(monkeypatch, capsys):
+    def interrupt(*_, **__):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(cli, "start", interrupt)
+    assert cli.main(["--check"]) == 130
+    assert "Traceback" not in capsys.readouterr().err
+
+
 def test_unwritable_data_folder(capsys):
     data_dir = get_paths().data_dir
     data_dir.parent.mkdir(parents=True, exist_ok=True)

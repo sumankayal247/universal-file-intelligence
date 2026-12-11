@@ -1,5 +1,5 @@
 import logging
-from pathlib import Path, PureWindowsPath
+from pathlib import Path, PurePosixPath, PureWindowsPath
 
 import pytest
 
@@ -18,7 +18,7 @@ def read(path):
 def test_home_is_redacted(tmp_path):
     path = setup_logging(tmp_path, Config(), Path("/home/al"))
     log.info("in message /home/al/x")
-    log.info("in argument %s", Path("/home/al/y"))
+    log.info("in argument %s", PurePosixPath("/home/al/y"))
     try:
         raise OSError("/home/al/z")
     except OSError:
@@ -56,7 +56,8 @@ def test_rotation(tmp_path):
     setup_logging(tmp_path, Config(log_max_bytes=200, log_backups=1), Path("/h"))
     for number in range(50):
         log.info("message %d", number)
-    assert sorted(p.name for p in tmp_path.iterdir()) == ["ufi.log", "ufi.log.1"]
+    logs = sorted(p.name for p in tmp_path.iterdir() if p.suffix != ".lock")
+    assert logs == ["ufi.log", "ufi.log.1"]
 
 
 def test_called_twice_writes_once(tmp_path):
@@ -71,3 +72,28 @@ def test_undecodable_name(tmp_path, capsys):
     log.info("file %s", "bad\udcff")
     assert "bad" in read(path)
     assert "Logging error" not in capsys.readouterr().err
+
+
+def test_longer_path_not_redacted(tmp_path):
+    path = setup_logging(tmp_path, Config(), Path("/home/al"))
+    log.info("/mnt/backup/home/al/x")
+    assert "/mnt/backup/home/al/x" in read(path)
+
+
+def test_two_processes_share_the_log(tmp_path):
+    """Two handlers on one file stand in for the window and an agent."""
+    config = Config(log_max_bytes=2000, log_backups=1)
+    setup_logging(tmp_path, config, Path("/h"))
+    first = logging.getLogger("ufi").handlers[0]
+    logging.getLogger("ufi").removeHandler(first)
+    setup_logging(tmp_path, config, Path("/h"))
+    second = logging.getLogger("ufi").handlers[0]
+    try:
+        for number in range(200):
+            handler = (first, second)[number % 2]
+            handler.handle(logging.LogRecord("ufi", 20, "", 0, f"n={number};", None, None))
+        text = "".join(p.read_text() for p in tmp_path.glob("ufi.log*") if p.suffix != ".lock")
+        assert all(f"n={number};" in text for number in range(180, 200))
+        assert (tmp_path / "ufi.log").stat().st_size <= 2000
+    finally:
+        first.close()

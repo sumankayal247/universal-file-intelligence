@@ -15,6 +15,10 @@ class DatabaseError(UfiError):
     code = "database_error"
 
 
+class DatabaseDamagedError(DatabaseError):
+    code = "database_damaged"
+
+
 class SchemaTooNewError(DatabaseError):
     code = "schema_too_new"
 

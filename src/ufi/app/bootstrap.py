@@ -2,6 +2,7 @@
 
 import logging
 import sqlite3
+import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -28,16 +29,19 @@ class AppContext:
         log.info("stopped")
 
 
-def start(paths: AppPaths, home: Path) -> AppContext:
+def start(paths: AppPaths, home: Path, *, verify: bool = False) -> AppContext:
     try:
         for folder in (paths.config_dir, paths.data_dir, paths.state_dir):
             folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+            # An existing folder may be read-only; find out now, not at the first write.
+            with tempfile.TemporaryFile(dir=folder):
+                pass
         config, warnings = load_config(paths.config_dir / "config.toml")
         log_path = setup_logging(paths.state_dir, config, home)
     except OSError as error:
-        raise FolderError(f"cannot use {error.filename}: {error.strerror}") from error
+        raise FolderError(f"cannot use {folder}: {error.strerror}") from error
     log.info("starting %s", __version__)
     for warning in warnings:
         log.warning(warning)
-    db = open_database(paths.data_dir / "ufi.db")
+    db = open_database(paths.data_dir / "ufi.db", verify=verify)
     return AppContext(paths, config, db, log_path, warnings)

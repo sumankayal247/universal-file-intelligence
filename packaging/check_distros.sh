@@ -3,8 +3,8 @@
 set -eu
 qt=${1:?usage: check_distros.sh current|legacy}
 case "$qt" in
-    legacy) images="debian:10 debian:11 debian:12 ubuntu:20.04 ubuntu:22.04 ubuntu:24.04 fedora:latest" ;;
-    current) images="debian:12 ubuntu:22.04 ubuntu:24.04 fedora:latest" ;;
+    legacy) images="debian:10 debian:11 debian:12 ubuntu:20.04 ubuntu:22.04 ubuntu:24.04 fedora:45" ;;
+    current) images="debian:12 ubuntu:22.04 ubuntu:24.04 fedora:45" ;;
     *) echo "unknown Qt set: $qt" >&2; exit 2 ;;
 esac
 failed=0

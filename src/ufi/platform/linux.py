@@ -18,4 +18,8 @@ def paths(env: Mapping[str, str], home: Path) -> AppPaths:
 
 
 def has_display(env: Mapping[str, str]) -> bool:
-    return any(env.get(name) for name in ("DISPLAY", "WAYLAND_DISPLAY", "QT_QPA_PLATFORM"))
+    if env.get("DISPLAY") or env.get("WAYLAND_DISPLAY"):
+        return True
+    # Only these Qt platforms work without a display server.
+    platform = env.get("QT_QPA_PLATFORM", "").split(":")[0]
+    return platform in ("offscreen", "minimal", "vnc", "linuxfb", "eglfs")

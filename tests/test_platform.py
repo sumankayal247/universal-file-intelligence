@@ -46,8 +46,12 @@ def test_unknown_system():
         get_paths("darwin", {}, HOME)
 
 
-@pytest.mark.parametrize("name", ["DISPLAY", "WAYLAND_DISPLAY", "QT_QPA_PLATFORM"])
-def test_display(name):
-    assert has_display("linux", {name: "x"})
+@pytest.mark.parametrize(
+    "name, value",
+    [("DISPLAY", ":0"), ("WAYLAND_DISPLAY", "w"), ("QT_QPA_PLATFORM", "offscreen")],
+)
+def test_display(name, value):
+    assert has_display("linux", {name: value})
+    assert not has_display("linux", {"QT_QPA_PLATFORM": "xcb"})
     assert not has_display("linux", {name: ""})
     assert has_display("win32", {})
