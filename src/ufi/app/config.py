@@ -15,6 +15,8 @@ class Config:
     log_max_bytes: int = 1_000_000
     log_backups: int = 3
     theme: str = "system"
+    scan_exclude: tuple[str, ...] = ()  # folder names, or full paths
+    scan_pause_ms: int = 0
 
 
 def _whole(minimum: int) -> Callable[[Any], bool]:
@@ -26,11 +28,17 @@ def _one_of(*choices: str) -> Callable[[Any], bool]:
     return lambda value: isinstance(value, str) and value in choices
 
 
+def _texts(value: Any) -> bool:
+    return isinstance(value, list) and all(isinstance(item, str) and item for item in value)
+
+
 _RULES: dict[str, tuple[Callable[[Any], bool], str]] = {
     "log_level": (_one_of("DEBUG", "INFO", "WARNING", "ERROR"), "DEBUG, INFO, WARNING or ERROR"),
     "log_max_bytes": (_whole(1), "a whole number of at least 1"),
     "log_backups": (_whole(0), "a whole number, 0 or more"),
     "theme": (_one_of("system", "light", "dark"), "system, light or dark"),
+    "scan_exclude": (_texts, "a list of folder names or paths"),
+    "scan_pause_ms": (_whole(0), "a whole number, 0 or more"),
 }
 
 
@@ -50,4 +58,6 @@ def load_config(path: Path) -> tuple[Config, list[str]]:
         accepts, expected = _RULES[key]
         if not accepts(value):
             raise ConfigError(f"{path}: {key} must be {expected}")
+    if "scan_exclude" in values:
+        values["scan_exclude"] = tuple(values["scan_exclude"])
     return Config(**values), warnings

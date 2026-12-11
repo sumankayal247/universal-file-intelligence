@@ -81,8 +81,8 @@ Technology choices are provisional until validated with prototypes, dependency a
 | Product direction and constraints | Documented |
 | Initial architecture proposal | Documented; needs validation |
 | Project roadmap | Drafted |
-| Application implementation | Foundation only: starts and exits; no file features yet |
-| Automated tests | Foundation and prototypes |
+| Application implementation | Foundation and read-only folder scanning from the command line |
+| Automated tests | Foundation, scanner and prototypes |
 | Windows release | Not started (support in progress; untested) |
 | Linux release | Not started |
 | MCP server implementation | Not started |
