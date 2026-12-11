@@ -125,6 +125,11 @@ This file records decisions and constraints established during product planning.
 **Decision:** Apparent sizes in decimal units; a hard-linked file counts once, on its first path; categories from extensions until Phase 5; folder totals rebuilt after each scan with a saved snapshot; "old" uses modification time only.
 **Evidence:** specs/2026-12-11-phase-3-storage-design.md, tests/test_storage.py.
 
+## D-026 — Duplicates and similar pictures
+**Status:** Decided by the builder under the owner's standing go-ahead (2026-12-11); open to review
+**Decision:** Exact copies: same size, then first and last 64 KiB, then SHA-256; hashes reused while size, times and identity match. Similar pictures: difference hash, "very likely" within 4 bits and "possibly" within 10; Pillow is an optional `images` extra, not in the default build (release packaging decides in Phase 11). Video similarity is not built (D-012).
+**Evidence:** specs/2026-12-11-phase-4-duplicates-design.md, tests/test_duplicates.py, tests/test_similar.py.
+
 ## Open decisions
 
 - Minimum supported Windows versions. Mint and antiX verification (D-018).
