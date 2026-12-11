@@ -56,16 +56,19 @@ All phases begin as **Not started**.
 **Acceptance:** Clean checkout installs reproducibly; application starts and exits on both platforms; migrations and CI tests pass.
 
 ### Phase 2 — Filesystem abstraction and scanner
-- [ ] Define a filesystem provider interface.
-- [ ] Implement Windows and Linux filesystem adapters.
-- [ ] Handle permissions, symlinks, junctions, mount points, hidden files, and inaccessible paths.
-- [ ] Define scan scopes, exclusions, and protected system locations.
-- [ ] Implement incremental scanning and change detection.
-- [ ] Persist scan jobs, checkpoints, and status.
-- [ ] Support pause, resume, cancel, and crash recovery.
-- [ ] Add configurable worker and I/O limits.
-- [ ] Prevent recursive traversal loops and duplicate traversal.
-- [ ] Record scan provenance and timestamp reliability.
+
+**Status:** Done on Linux (2026-12-11) except more than one worker. Mount boundaries are tested with simulated devices, not real mounts. Windows is checked only on GitHub's Windows runner.
+
+- [x] Define a filesystem provider interface.
+- [x] Implement Windows and Linux filesystem adapters.
+- [x] Handle permissions, symlinks, junctions, mount points, hidden files, and inaccessible paths.
+- [x] Define scan scopes, exclusions, and protected system locations.
+- [x] Implement incremental scanning and change detection.
+- [x] Persist scan jobs, checkpoints, and status.
+- [x] Support pause, resume, cancel, and crash recovery.
+- [ ] Add configurable worker and I/O limits. *I/O limit done (`scan_pause_ms`); one worker only, until measurements ask for more (D-024).*
+- [x] Prevent recursive traversal loops and duplicate traversal.
+- [x] Record scan provenance and timestamp reliability.
 
 **Acceptance:** Tests cover permission failures, symlinks, mount boundaries, large trees, cancellation, interrupted scans, and recovery on both platforms.
 
