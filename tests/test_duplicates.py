@@ -232,7 +232,7 @@ def test_hashes_of_gone_files_are_forgotten(db, scan, root):
     scan(root)
     Duplicates(db).find()
     names_left = [bytes(r[0]) for r in db.execute("SELECT path FROM file_hashes")]
-    assert not any(name.endswith(b"y") for name in names_left)
+    assert not any(os.path.basename(name) == b"y" for name in names_left)
 
 
 @pytest.mark.parametrize(

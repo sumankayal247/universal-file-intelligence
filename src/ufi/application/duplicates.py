@@ -93,11 +93,12 @@ class Duplicates:
             candidates = self._candidates(f"e.size = ?{where}", (size, *values))
             if len(candidates) < 2:
                 continue
+            by_edges: list[list[tuple[_Candidate, os.stat_result | None]]]
             if size <= exact.EDGE:  # the quick look would read the whole file anyway
                 by_edges = [[(c, None) for c in candidates]]
             else:
                 split = self._split(candidates, "edges-64k", exact.edges, report, should_stop)
-                by_edges = [group for _, group in split]
+                by_edges = [list(group) for _, group in split]
             for same_edges in by_edges:
                 if len(same_edges) < 2:
                     continue
