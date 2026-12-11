@@ -16,12 +16,14 @@ dependencies = []
 # Pick one (see docs/DECISIONS.md, D-023).
 current = ["PySide6==6.12.1"]
 legacy = ["PySide6==6.9.3"]
+# Only for finding similar pictures.
+images = ["pillow==13.0.0"]
 
 [project.scripts]
 ufi = "ufi.app.cli:main"
 
 [dependency-groups]
-dev = ["pytest==9.2.0", "ruff==0.17.7", "mypy==2.4.1", "pyinstaller==6.22.3"]
+dev = ["pillow==13.0.0", "pytest==9.2.0", "ruff==0.17.7", "mypy==2.4.1", "pyinstaller==6.22.3"]
 
 [tool.uv]
 conflicts = [[{ extra = "current" }, { extra = "legacy" }]]

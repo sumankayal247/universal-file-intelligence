@@ -63,5 +63,9 @@ class UsageError(UfiError):
     code = "usage_error"
 
 
+class ImagesMissingError(UfiError):
+    code = "images_missing"
+
+
 class PlatformUnsupportedError(UfiError):
     code = "platform_unsupported"
