@@ -8,7 +8,6 @@ from typing import BinaryIO
 
 from ufi.infrastructure.filesystem import open_file
 
-
 # A second write within the clock's resolution (2 s on camera cards) would leave size and
 # times unchanged, so a hash of a file this new is not kept.
 _TOO_FRESH_NS = 3 * 10**9

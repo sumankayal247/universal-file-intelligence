@@ -88,7 +88,7 @@ def open_file(root: bytes, path: bytes) -> BinaryIO:
         if is_online_only(getattr(before, "st_file_attributes", 0)):
             # Reading it would download it from the cloud.
             raise OSError(22, "stored online only; not downloaded")
-        handle = open(path, "rb")
+        handle = open(path, "rb")  # noqa: SIM115 - the caller closes it
         if not os.path.samestat(before, os.fstat(handle.fileno())):
             handle.close()
             raise OSError(22, "replaced while being opened")
