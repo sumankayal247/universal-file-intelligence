@@ -94,7 +94,7 @@ Agent activity should be understandable without reading protocol logs.
 
 ## 9. UI technology
 
-PyQt6 is the current proposal. Evaluate widget choices and rendering performance with real data before committing to a large custom UI framework. Keep UI code separate from domain and application services.
+PySide6 is the current proposal. Evaluate widget choices and rendering performance with real data before committing to a large custom UI framework. Keep UI code separate from domain and application services.
 
 ## 10. Validation
 
@@ -105,3 +105,32 @@ Before declaring UX complete:
 - Test keyboard-only workflows.
 - Test dark and light themes.
 - Verify destructive actions are clear and difficult to trigger accidentally.
+
+## 11. Storage Explorer: drill down, one level at a time
+
+Owner's direction (2026-12-11): do not show every file on the computer at once, which makes a
+crowded wall of boxes.
+
+1. Start with the main folders only: Home, Documents, Videos, Pictures and the like, one box
+   each, sized by what they hold.
+2. Clicking a box shows what is directly inside that folder: its subfolders and files.
+3. Clicking a subfolder repeats the step.
+
+Proposed additions, to confirm when the screen is designed: a path bar and Back button to climb
+out, and one "smaller items" box so that tiny files do not become unreadable slivers.
+
+## 12. Visual references
+
+Ideas drawn from screenshots the owner shared on 2026-12-11. The screenshots belong to their
+authors and are not stored in this repository.
+
+| Area | Direction |
+|---|---|
+| App shell | Left sidebar for navigation; dark and light themes |
+| Overview | Capacity summary and ring, category bar, largest folders, recent activity as cards |
+| Storage Explorer | Folder tree with size bars beside a treemap, file-type legend, scan progress bar with cancel |
+| Findings | Labelled review cards with size and a plain reason |
+
+Constraints on borrowing: no cloud sync or account elements, and no label may call a file
+"safe to delete" because of age or size. Prefer labels such as "Rebuildable cache" and
+"Review first". Status is never shown by color alone.

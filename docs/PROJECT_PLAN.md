@@ -1,8 +1,10 @@
 # UFI Project Plan
 
 **Status:** Planning / Work in Progress  
-**Last updated:** 2026-11-21  
+**Last updated:** 2026-12-11  
 **Progress rule:** A phase is not complete merely because code exists. Its acceptance criteria and required tests must pass.
+
+**Platform order:** Linux is built and tested first (D-017). Windows items stay open until they are done on Windows; a phase that needs both platforms is not complete before then.
 
 ## 1. Product goal
 
@@ -23,28 +25,33 @@ Build a professional, offline-first file intelligence suite for Windows and Linu
 All phases begin as **Not started**.
 
 ### Phase 0 — Product and technical validation
-- [ ] Confirm supported Windows versions and Linux distributions.
-- [ ] Prototype PyQt6 packaging on Windows and Linux.
-- [ ] Measure the bundled size of a minimal PyQt6 application.
-- [ ] Prototype the core engine without GUI imports.
-- [ ] Validate MCP SDK transport choices and client compatibility.
-- [ ] Compare local IPC/API options and document security implications.
-- [ ] Audit candidate dependencies, licenses, and maintenance health.
-- [ ] Define baseline hardware and performance test datasets.
-- [ ] Record high-impact decisions in DECISIONS.md.
+
+**Status:** Linux experiments done; items needing Windows or Mint and antiX hardware stay open. Results are in `docs/validation/`.
+
+- [ ] Confirm supported Windows versions and Linux distributions. *Linux floor 2.28 passes in Debian, Ubuntu and Fedora containers; Mint and antiX not verified; Windows open.*
+- [ ] Prototype PySide6 packaging on Windows and Linux. *Linux done on an AlmaLinux 8 base.*
+- [ ] Measure the bundled size of a minimal PySide6 application. *Linux: 171 MB installed, 45 MB download.*
+- [x] Prototype the core engine without GUI imports.
+- [ ] Validate MCP SDK transport choices and client compatibility. *STDIO works with the SDK client and Claude Code; also offline. HTTP not tested.*
+- [x] Compare local IPC/API options and document security implications.
+- [x] Audit candidate dependencies, licenses, and maintenance health. *Raised D-023.*
+- [x] Define baseline hardware and performance test datasets.
+- [x] Record high-impact decisions in DECISIONS.md.
 
 **Acceptance:** High-risk architecture choices have evidence from prototypes; packaging and compatibility assumptions are measured.
 
 ### Phase 1 — Repository and application foundation
-- [ ] Establish package metadata, supported Python version, dependency groups, and lock strategy.
-- [ ] Create application bootstrap and configuration system.
-- [ ] Create structured logging with privacy-conscious defaults.
-- [ ] Create platform detection and capability adapters.
-- [ ] Establish SQLite connection management, schema versioning, and migrations.
-- [ ] Define typed domain models and error taxonomy.
-- [ ] Set up formatting, linting, static checks, and test automation.
-- [ ] Add CI for supported Windows and Linux environments.
-- [ ] Add minimal startup and clean shutdown.
+
+**Status:** Complete on Linux (2026-12-11). Windows is checked only on GitHub's Windows runner (tests and `ufi --check`), not on a real Windows PC.
+
+- [x] Create application bootstrap and configuration system.
+- [x] Create structured logging with privacy-conscious defaults.
+- [x] Create platform detection and capability adapters.
+- [x] Establish SQLite connection management, schema versioning, and migrations.
+- [x] Define typed domain models and error taxonomy.
+- [x] Set up formatting, linting, static checks, and test automation.
+- [x] Add CI for supported Windows and Linux environments.
+- [x] Add minimal startup and clean shutdown.
 
 **Acceptance:** Clean checkout installs reproducibly; application starts and exits on both platforms; migrations and CI tests pass.
 

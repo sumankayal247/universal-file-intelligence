@@ -30,7 +30,7 @@ Interfaces must not directly perform raw filesystem operations except through ap
 Coordinate use cases such as scanning, finding duplicates, querying metadata, proposing organization, and executing action plans.
 
 ### Domain
-Contains typed models and rules independent of PyQt6, MCP SDK, FastAPI, or platform APIs. Examples include FileRecord, ScanJob, DuplicateGroup, SearchQuery, ActionPlan, ActionResult, and PermissionScope.
+Contains typed models and rules independent of PySide6, MCP SDK, FastAPI, or platform APIs. Examples include FileRecord, ScanJob, DuplicateGroup, SearchQuery, ActionPlan, ActionResult, and PermissionScope.
 
 ### Infrastructure
 Provides SQLite repositories, filesystem adapters, metadata extractors, hashing, archive inspection, and platform integrations.
@@ -66,7 +66,7 @@ The registry must only execute explicitly registered, validated handlers. It is 
 - src/ufi/infrastructure/hashing: exact and perceptual fingerprints.
 - src/ufi/infrastructure/archives: archive readers and validators.
 - src/ufi/infrastructure/monitoring: filesystem change events.
-- src/ufi/interfaces/desktop: PyQt6 views and presentation.
+- src/ufi/interfaces/desktop: PySide6 views and presentation.
 - src/ufi/interfaces/mcp: MCP server and tool adapters.
 - src/ufi/interfaces/cli: command-line interface.
 - src/ufi/interfaces/api: local API or IPC adapter.
@@ -125,7 +125,7 @@ If a persistent local service is later required, define lifecycle, authenticatio
 
 ## 11. Architecture quality gates
 
-- Domain and application layers import no PyQt6 modules.
+- Domain and application layers import no PySide6 modules.
 - Interfaces call shared capabilities rather than private infrastructure.
 - Every mutating capability passes through authorization and action policy.
 - Capability schemas are versioned and contract-tested.
