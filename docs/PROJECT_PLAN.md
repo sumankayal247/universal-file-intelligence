@@ -1,8 +1,10 @@
 # UFI Project Plan
 
 **Status:** Planning / Work in Progress  
-**Last updated:** 2026-11-21  
+**Last updated:** 2026-12-11  
 **Progress rule:** A phase is not complete merely because code exists. Its acceptance criteria and required tests must pass.
+
+**Platform order:** Linux is built and tested first (D-017). Windows items stay open until they are done on Windows; a phase that needs both platforms is not complete before then.
 
 ## 1. Product goal
 
@@ -24,8 +26,8 @@ All phases begin as **Not started**.
 
 ### Phase 0 — Product and technical validation
 - [ ] Confirm supported Windows versions and Linux distributions.
-- [ ] Prototype PyQt6 packaging on Windows and Linux.
-- [ ] Measure the bundled size of a minimal PyQt6 application.
+- [ ] Prototype PySide6 packaging on Windows and Linux.
+- [ ] Measure the bundled size of a minimal PySide6 application.
 - [ ] Prototype the core engine without GUI imports.
 - [ ] Validate MCP SDK transport choices and client compatibility.
 - [ ] Compare local IPC/API options and document security implications.

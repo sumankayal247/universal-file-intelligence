@@ -42,7 +42,7 @@ This file records decisions and constraints established during product planning.
 
 ## D-009 — Technology direction
 **Status:** Proposed, pending prototype validation  
-**Decision:** Python + PyQt6 desktop; modular Python core; SQLite and FTS5; MCP Python SDK; optional FastAPI/local IPC; platform adapters.  
+**Decision:** Python + PySide6 desktop (see D-016); modular Python core; SQLite and FTS5; MCP Python SDK; optional FastAPI/local IPC; platform adapters.  
 **Implication:** Do not treat every proposed library as final until dependency, packaging, and cross-platform tests are complete.
 
 ## D-010 — Application footprint
@@ -72,11 +72,23 @@ This file records decisions and constraints established during product planning.
 **Status:** Accepted
 **Decision:** Use Apache License 2.0 (SPDX: Apache-2.0) for the project. The license permits reuse, modification, redistribution, and commercial use subject to its conditions, and includes an express contributor patent grant. Third-party dependencies retain their own licenses and notices. See LICENSE.
 
+## D-016 — Qt binding
+**Status:** Accepted (2026-12-11)
+**Decision:** Use PySide6, the official Qt for Python binding, instead of the originally proposed PyQt6.
+**Reason:** PyQt6 is licensed GPL-3.0 or commercially, so releases bundling it would have to follow GPL terms unless a commercial licence were bought, which does not fit the Apache 2.0 choice (D-015). PySide6 is also available under LGPL-3.0.
+**Implication:** Releases must meet the LGPL obligations: include the licence and notices, and let users replace the Qt and PySide6 libraries. Check this when choosing a packaging format.
+
+## D-017 — Linux first
+**Status:** Accepted (2026-12-11)
+**Decision:** Build and fully test Linux first. Windows remains a target (D-002) and is marked as in progress until it is built and tested.
+**Reason:** A Linux machine is available for development and testing; a Windows machine is not.
+**Implication:** Keep platform-specific code behind adapters from the start. Do not claim Windows support. Windows items in acceptance criteria stay open.
+
 ## Open decisions
 
 - Minimum supported Windows versions and Linux distributions.
 - Exact Python version and dependency management strategy.
-- PyQt6 packaging approach and Qt module selection.
+- PySide6 packaging approach and Qt module selection.
 - MCP SDK version, transports, and client compatibility matrix.
 - Persistent local service versus on-demand process lifecycle.
 - Local API versus IPC choice.
