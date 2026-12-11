@@ -2,10 +2,16 @@
 
 import os
 import sqlite3
+import time
 from collections.abc import Callable
 from typing import BinaryIO
 
 from ufi.infrastructure.filesystem import open_file
+
+
+# A second write within the clock's resolution (2 s on camera cards) would leave size and
+# times unchanged, so a hash of a file this new is not kept.
+_TOO_FRESH_NS = 3 * 10**9
 
 
 class FileChanged(OSError):
@@ -37,6 +43,8 @@ def cached(
         digest = compute(handle)
         if _identity(os.fstat(handle.fileno())) != _identity(before):
             raise FileChanged("changed while it was being read")
+    if before.st_mtime_ns > time.time_ns() - _TOO_FRESH_NS:
+        return digest, before
     db.execute(
         "INSERT OR REPLACE INTO file_hashes VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (root_id, path, algorithm, digest, *_identity(before)),

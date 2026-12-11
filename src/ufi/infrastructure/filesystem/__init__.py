@@ -64,6 +64,15 @@ def _open_folder(root: bytes, parts: list[bytes]) -> int:
     return folder
 
 
+# Windows attributes of cloud files whose contents are not on this disk:
+# offline, recall on open, recall on data access.
+_ONLINE_ONLY = 0x1000 | 0x40000 | 0x400000
+
+
+def is_online_only(attributes: int) -> bool:
+    return bool(attributes & _ONLINE_ONLY)
+
+
 def open_file(root: bytes, path: bytes) -> BinaryIO:
     """Open a regular file below root for reading, following no link on the way."""
     parts = os.path.relpath(path, root).split(os.fsencode(os.sep))
@@ -73,9 +82,17 @@ def open_file(root: bytes, path: bytes) -> BinaryIO:
             if _kind(os.lstat(current)) != "dir":
                 raise NotADirectoryError(20, "reached through a link")
             current = os.path.join(current, part)
-        if _kind(os.lstat(path)) != "file":
+        before = os.lstat(path)
+        if _kind(before) != "file":
             raise OSError(22, "not a regular file")
-        return open(path, "rb")
+        if is_online_only(getattr(before, "st_file_attributes", 0)):
+            # Reading it would download it from the cloud.
+            raise OSError(22, "stored online only; not downloaded")
+        handle = open(path, "rb")
+        if not os.path.samestat(before, os.fstat(handle.fileno())):
+            handle.close()
+            raise OSError(22, "replaced while being opened")
+        return handle
     folder = _open_folder(root, parts[:-1])
     try:
         # O_NONBLOCK so that a pipe put in the file's place cannot hang us.

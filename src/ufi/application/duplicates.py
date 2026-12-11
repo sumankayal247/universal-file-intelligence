@@ -54,6 +54,17 @@ def _never() -> bool:
     return False
 
 
+def _first_sight(seen: set[object], candidate: _Candidate, info: os.stat_result) -> bool:
+    """False if this file, by path or identity, has already been counted."""
+    keys: set[object] = {candidate.path}
+    if info.st_ino:
+        keys.add((info.st_dev, info.st_ino))
+    if seen & keys:
+        return False
+    seen |= keys
+    return True
+
+
 class Duplicates:
     def __init__(self, db: sqlite3.Connection) -> None:
         self._db = db
@@ -66,19 +77,28 @@ class Duplicates:
     ) -> Report:
         """Groups of identical files, those wasting the most space first."""
         report = Report()
+        self._forget_gone()
         where, values = self._scope(below)
         sizes = [
             row[0]
             for row in self._db.execute(
                 f"SELECT size FROM entries e WHERE kind = 'file' AND size >= ?{where}"
-                " GROUP BY size HAVING count(*) > 1 ORDER BY size DESC",
+                # Names of one file (hard links, nested roots) do not make a pair.
+                " GROUP BY size HAVING count(DISTINCT CASE WHEN ino = '0'"
+                " THEN CAST(path AS TEXT) ELSE dev || ':' || ino END) > 1 ORDER BY size DESC",
                 (max(min_size, 1), *values),
             )
         ]
         for size in sizes:
             candidates = self._candidates(f"e.size = ?{where}", (size, *values))
-            by_edges = self._split(candidates, "edges-64k", exact.edges, report, should_stop)
-            for _, same_edges in by_edges:
+            if len(candidates) < 2:
+                continue
+            if size <= exact.EDGE:  # the quick look would read the whole file anyway
+                by_edges = [[(c, None) for c in candidates]]
+            else:
+                split = self._split(candidates, "edges-64k", exact.edges, report, should_stop)
+                by_edges = [group for _, group in split]
+            for same_edges in by_edges:
                 if len(same_edges) < 2:
                     continue
                 full = self._split(
@@ -114,23 +134,29 @@ class Duplicates:
             (*(f"%{extension}" for extension in images.EXTENSIONS), *values),
         )
         hashed: list[tuple[int, Copy]] = []
+        seen: set[object] = set()
         for candidate, digest, info in self._hash_each(
             candidates, images.ALGORITHM, images.compute, report, should_stop
         ):
+            if not _first_sight(seen, candidate, info):
+                continue
             value = int(digest, 16)
             # A flat picture hashes to all zeros, which would match every other flat one.
             if value:
                 path = Path(os.fsdecode(candidate.path))
                 hashed.append((value, Copy(path, info.st_size, info.st_mtime_ns)))
 
-        tree = images.HashTree()
+        near_by = images.HashIndex()
         for number, (value, _) in enumerate(hashed):
-            tree.add(value, number)
+            near_by.add(value, number)
         grouped: set[int] = set()
         for number, (value, _) in enumerate(hashed):
+            if not report.complete or should_stop():
+                report.complete = False
+                break
             if number in grouped:
                 continue
-            near = [(i, d) for i, d in tree.within(value, 10) if i not in grouped]
+            near = [(i, d) for i, d in near_by.within(value, 10) if i not in grouped]
             if len(near) < 2:
                 continue
             grouped.update(i for i, _ in near)
@@ -139,6 +165,12 @@ class Duplicates:
             report.groups.append(Similar(confidence, files))
         report.groups.sort(key=lambda group: -sum(f.size for f in group.files))
         return report
+
+    def _forget_gone(self) -> None:
+        self._db.execute(
+            "DELETE FROM file_hashes WHERE NOT EXISTS (SELECT 1 FROM entries e"
+            " WHERE e.root_id = file_hashes.root_id AND e.path = file_hashes.path)"
+        )
 
     def _scope(self, below: Path | str | None) -> tuple[str, tuple[bytes, ...]]:
         if below is None:
@@ -203,8 +235,12 @@ class Duplicates:
     ) -> list[tuple[str, list[tuple[_Candidate, os.stat_result]]]]:
         """Candidates grouped by (size now, hash), each group with its hash."""
         by_value: dict[tuple[int, str], list[tuple[_Candidate, os.stat_result]]] = {}
+        seen: set[object] = set()
         for candidate, digest, info in self._hash_each(
             candidates, algorithm, compute, report, should_stop
         ):
+            # Judged by the file actually opened, which may differ from what was scanned.
+            if not _first_sight(seen, candidate, info):
+                continue
             by_value.setdefault((info.st_size, digest), []).append((candidate, info))
         return [(digest, group) for (_, digest), group in by_value.items()]

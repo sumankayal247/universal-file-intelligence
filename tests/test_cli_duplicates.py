@@ -14,6 +14,8 @@ def root(tmp_path, capsys):
         (base / name).write_bytes(b"x" * 2000)
     (base / "three").write_bytes(b"y" * 10)
     (base / "four").write_bytes(b"y" * 10)
+    for path in base.iterdir():
+        os.utime(path, (1_600_000_000, 1_600_000_000))
     assert cli.main(["scan", str(base)]) == 0
     capsys.readouterr()
     return base
