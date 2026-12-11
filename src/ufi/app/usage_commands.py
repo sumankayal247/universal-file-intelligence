@@ -33,10 +33,10 @@ def add_parser(commands: Any) -> None:
 
 def run(context: AppContext, args: argparse.Namespace) -> int:
     chosen = args.largest or args.types or args.old is not None or args.growth
-    if args.limit < 1:
-        raise UsageError("--limit must be at least 1")
-    if args.old is not None and args.old < 0:
-        raise UsageError("--old needs a number of days, 0 or more")
+    if not 1 <= args.limit <= 1_000_000:
+        raise UsageError("--limit must be between 1 and 1000000")
+    if args.old is not None and not 0 <= args.old <= 36_500:
+        raise UsageError("--old needs a number of days from 0 to 36500")
     if args.category is not None and (not args.largest or args.category not in CATEGORIES):
         raise UsageError(f"--category goes with --largest and is one of {', '.join(CATEGORIES)}")
     if args.path is None:
@@ -63,7 +63,8 @@ def run(context: AppContext, args: argparse.Namespace) -> int:
         if old.unreliable:
             print(f"{old.unreliable} files left out: their dates cannot be trusted")
     elif args.growth:
-        growth = storage.growth(args.path)
+        growth = storage.growth(args.path, args.limit)
+        print(f"scans for {growth.root}")
         for point in growth.points:
             print(f"{point.taken_at} UTC  {human(point.size):>10}  {point.files} files")
         for name, change in growth.changes:
@@ -72,7 +73,7 @@ def run(context: AppContext, args: argparse.Namespace) -> int:
         if len(growth.points) < 2:
             print("scan again later to see how it changes")
     else:
-        _listing(storage.children(args.path, args.limit, args.sort))
+        _listing(storage.children(args.path, args.limit, args.sort), args.sort)
     return 0
 
 
@@ -92,9 +93,9 @@ def _roots(storage: Storage) -> None:
         print(f"            scanned {root.scanned_at} UTC{state}; {disk}")
 
 
-def _listing(listing: Listing) -> None:
+def _listing(listing: Listing, sort: str) -> None:
     print(f"{listing.path}: {human(listing.size)} in {listing.files} files")
-    state = "" if listing.complete else "; incomplete: that scan did not finish"
+    state = "" if listing.complete else "; incomplete: a newer or first scan did not finish"
     print(f"scanned {listing.scanned_at} UTC{state}")
     for item in listing.items:
         share = 100 * item.size / listing.size if listing.size else 0
@@ -103,4 +104,5 @@ def _listing(listing: Listing) -> None:
         print(f"{human(item.size):>10}  {share:>3.0f}%  {name}{note}")
     if listing.smaller_count:
         word = "item" if listing.smaller_count == 1 else "items"
-        print(f"{human(listing.smaller_size):>10}  {listing.smaller_count} smaller {word}")
+        which = "smaller" if sort == "size" else "more"
+        print(f"{human(listing.smaller_size):>10}  {listing.smaller_count} {which} {word}")

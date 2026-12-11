@@ -183,3 +183,9 @@ def test_build_without_usable_migrations(tmp_path, names):
             (folder / name).write_text("SELECT 1;")
     with pytest.raises(DatabaseError, match="migrations"):
         load_migrations(folder)
+
+
+def test_readers_do_not_block_the_scan(tmp_path):
+    db = open_database(tmp_path / "ufi.db")
+    assert db.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
+    db.close()

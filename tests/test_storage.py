@@ -95,13 +95,62 @@ def test_totals_follow_removals(db, scanner, root):
     assert Storage(db).children(root).size == 1010
 
 
-def test_unfinished_scan_is_labelled_and_totalled(db, scanner, root):
-    scan(scanner, root)
-    job = scanner.start(root)
+def stop_after_one_folder():
     calls = []
-    scanner.run(job, should_stop=lambda: calls.append(1) or len(calls) > 1)
+    return lambda: calls.append(1) or len(calls) > 1
+
+
+def test_a_first_scan_that_stopped_is_incomplete(db, scanner, root):
+    scanner.run(scanner.start(root), should_stop=stop_after_one_folder())
     listing = Storage(db).children(root)
-    assert not listing.complete and listing.size == 9010
+    assert not listing.complete and listing.size == 10
+
+
+def test_a_pending_or_unchanged_rescan_keeps_the_old_date(db, scanner, root):
+    scan(scanner, root)
+    db.execute("UPDATE scan_jobs SET finished_at = '2020-01-01 00:00:00'")
+    job = scanner.start(root)
+    for step in ("pending", "stopped"):
+        listing = Storage(db).children(root)
+        assert listing.complete and listing.scanned_at == "2020-01-01 00:00:00", step
+        scanner.run(job, should_stop=stop_after_one_folder())
+
+
+def test_a_partial_rescan_that_changed_things_is_labelled(db, scanner, root):
+    scan(scanner, root)
+    db.execute("UPDATE scan_jobs SET finished_at = '2020-01-01 00:00:00'")
+    write(root / "extra", 500)
+    scanner.run(scanner.start(root), should_stop=stop_after_one_folder())
+    listing = Storage(db).children(root)
+    assert not listing.complete and listing.scanned_at == "2020-01-01 00:00:00"
+    assert listing.size == 9510
+
+
+def test_usage_during_a_scan_never_leaves_stale_totals(db, scanner, root):
+    storage = Storage(db)
+    seen = []
+
+    def look(_summary):
+        seen.append(storage.children(root).size)
+
+    job = scanner.start(root)
+    scanner.run(job, progress=look, should_stop=lambda: len(seen) >= 2)
+    indexed_size = db.execute("SELECT sum(size) FROM entries WHERE kind = 'file'").fetchone()[0]
+    assert storage.children(root).size == indexed_size
+    scanner.run(job)
+    assert storage.children(root).size == 9010
+
+
+def test_a_failed_nested_scan_does_not_hide_the_outer_one(db, scanner, root):
+    scan(scanner, root)
+    scanner.start(root / "Videos")  # never run
+    assert Storage(db).children(root / "Videos").size == 8000
+
+
+def test_a_file_is_not_a_folder(db, scanner, root):
+    scan(scanner, root)
+    with pytest.raises(NotScannedError, match="is a file"):
+        Storage(db).children(root / "readme")
 
 
 def test_largest_and_category_filter(db, scanner, root):
@@ -171,7 +220,7 @@ def test_unplugged_root_still_answers(db, scanner, root):
 def test_not_scanned(db, scanner, root, tmp_path):
     scan(scanner, root)
     storage = Storage(db)
-    for path in (tmp_path, root / "nothing", root / "readme"):
+    for path in (tmp_path, root / "nothing"):
         with pytest.raises(NotScannedError):
             storage.children(path)
 

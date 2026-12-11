@@ -7,7 +7,7 @@ CREATE TABLE dir_totals (
     PRIMARY KEY (root_id, path)
 );
 
-CREATE INDEX entries_by_file ON entries (root_id, dev, ino);
+CREATE INDEX entries_by_file ON entries (root_id, dev, ino, path);
 
 CREATE TABLE snapshots (
     id INTEGER PRIMARY KEY,

@@ -82,6 +82,7 @@ class Point:
 
 @dataclass(frozen=True)
 class Growth:
+    root: Path  # snapshots are taken of whole roots
     points: list[Point]
     changes: list[tuple[str, int]]  # category, bytes since the scan before
 
@@ -313,7 +314,7 @@ class Storage:
                 ),
                 key=lambda change: -abs(change[1]),
             )
-        return Growth(points, changes)
+        return Growth(Path(os.fsdecode(place.root)), points, changes)
 
     def _files(self, place: _Place, tail: str, limit: int, **values: object) -> list[FileSize]:
         low, high = _inside(place.path)
@@ -344,20 +345,44 @@ class Storage:
         # The folder may be gone or on an unplugged drive, so resolve only what exists.
         target = os.fsencode(os.path.realpath(wanted))
         candidate = target
+        unfinished: _Place | None = None
         while True:
             row = self._db.execute(
-                "SELECT r.id, coalesce(j.finished_at, j.created_at), j.status FROM scan_roots r"
-                " JOIN scan_jobs j ON j.root_id = r.id WHERE r.path = ?"
-                " ORDER BY j.id DESC LIMIT 1",
-                (candidate,),
+                "SELECT id FROM scan_roots WHERE path = ?", (candidate,)
             ).fetchone()
             if row is not None and (target == candidate or self._is_folder(row[0], target)):
-                complete = row[2] == ScanStatus.COMPLETED
-                return _Place(row[0], candidate, target, row[1], complete)
+                place, finished = self._describe(row[0], candidate, target)
+                if finished:
+                    return place
+                unfinished = unfinished or place
             parent = os.path.dirname(candidate)
             if parent == candidate:
-                raise NotScannedError(f"{_text(os.fsencode(wanted))} has not been scanned")
+                break
             candidate = parent
+        if unfinished is not None:
+            return unfinished
+        shown = _text(os.fsencode(wanted))
+        if os.path.isfile(target):
+            raise NotScannedError(f"{shown} is a file; name a folder")
+        raise NotScannedError(f"{shown} has not been scanned")
+
+    def _describe(self, root_id: int, root: bytes, target: bytes) -> tuple[_Place, bool]:
+        """How current the figures for a root are, and whether any scan of it ever finished."""
+        started, status, changes = self._db.execute(
+            "SELECT created_at, status, added + changed + removed FROM scan_jobs"
+            " WHERE root_id = ? ORDER BY id DESC LIMIT 1",
+            (root_id,),
+        ).fetchone()
+        done = self._db.execute(
+            "SELECT finished_at FROM scan_jobs WHERE root_id = ? AND status = ?"
+            " ORDER BY id DESC LIMIT 1",
+            (root_id, ScanStatus.COMPLETED),
+        ).fetchone()
+        if done is None:
+            return _Place(root_id, root, target, started, False), False
+        # A newer scan that has not altered anything leaves the finished figures valid.
+        complete = status == ScanStatus.COMPLETED or not changes
+        return _Place(root_id, root, target, done[0], complete), True
 
     def _is_folder(self, root_id: int, path: bytes) -> bool:
         row = self._db.execute(

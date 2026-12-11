@@ -85,7 +85,6 @@ class Scanner:
             if status in (ScanStatus.COMPLETED, ScanStatus.CANCELLED, ScanStatus.FAILED):
                 raise ScanStateError(f"scan {job_id} is {status} and cannot be resumed")
             index.set_status(self._db, job_id, ScanStatus.RUNNING)
-            forget_totals(self._db, root_id)  # they are stale as soon as folders are read
             try:
                 # The root was a real path when the scan began; a link on it now is new.
                 if os.fsencode(os.path.realpath(root)) != root:
@@ -189,6 +188,9 @@ class Scanner:
             if self._job(job_id)[2] is ScanStatus.CANCELLED:
                 return
             index.pop(self._db, job_id, folder)
+            # Saved totals must never outlive a change to the index, even one made while
+            # someone is looking at usage, so they go in the same transaction.
+            forget_totals(self._db, root_id)
             if failure is not None:
                 # What an earlier scan knew about this folder is left alone.
                 index.add_error(self._db, job_id, folder, failure)

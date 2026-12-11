@@ -46,6 +46,7 @@ def test_drill_down(root, capsys):
 
 def test_smaller_items(root, capsys):
     assert "1 smaller item" in output(capsys, root, "--limit", "1")
+    assert "1 more item" in output(capsys, root, "--limit", "1", "--sort", "name")
 
 
 def test_largest_types_old_and_growth(root, capsys):
@@ -58,7 +59,8 @@ def test_largest_types_old_and_growth(root, capsys):
     (root / "more.mp4").write_bytes(b"x" * 500)
     assert cli.main(["scan", str(root)]) == 0
     capsys.readouterr()
-    growth = output(capsys, root, "--growth")
+    growth = output(capsys, root / "Videos", "--growth")
+    assert f"for {os.path.realpath(root)}" in growth
     assert "4.5 kB" in growth and "Video +500 B" in growth
 
 
@@ -70,6 +72,8 @@ def test_largest_types_old_and_growth(root, capsys):
         (["usage", ".", "--old", "-1"], "usage_error"),
         (["usage", ".", "--limit", "0"], "usage_error"),
         (["usage", ".", "--category", "Nonsense"], "usage_error"),
+        (["usage", ".", "--old", "99999999"], "usage_error"),
+        (["usage", ".", "--limit", str(2**70)], "usage_error"),
     ],
 )
 def test_errors(capsys, arguments, code):
