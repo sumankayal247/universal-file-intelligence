@@ -106,7 +106,20 @@ Before declaring UX complete:
 - Test dark and light themes.
 - Verify destructive actions are clear and difficult to trigger accidentally.
 
-## 11. Visual references
+## 11. Storage Explorer: drill down, one level at a time
+
+Owner's direction (2026-12-11): do not show every file on the computer at once, which makes a
+crowded wall of boxes.
+
+1. Start with the main folders only: Home, Documents, Videos, Pictures and the like, one box
+   each, sized by what they hold.
+2. Clicking a box shows what is directly inside that folder: its subfolders and files.
+3. Clicking a subfolder repeats the step.
+
+Proposed additions, to confirm when the screen is designed: a path bar and Back button to climb
+out, and one "smaller items" box so that tiny files do not become unreadable slivers.
+
+## 12. Visual references
 
 Ideas drawn from screenshots the owner shared on 2026-12-11. The screenshots belong to their
 authors and are not stored in this repository.

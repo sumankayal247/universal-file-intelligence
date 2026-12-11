@@ -38,7 +38,7 @@ Redraw on resize, hover and scrolling were not measured.
 
 ## Look
 Both show the sidebar, folder tree with size bars, treemap and progress bar from
-UX_AND_DESIGN.md section 11. Neither has the file-type legend or a light theme yet, and the
+UX_AND_DESIGN.md section 12. Neither has the file-type legend or a light theme yet, and the
 treemap shows type mostly by colour, which the design rules do not allow in the finished app.
 Widgets needed a custom painter for the size bars and a style sheet for rounded panels. QML is
 expected to make animation and shadows easier; the prototype did not test shadows.

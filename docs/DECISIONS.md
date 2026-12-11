@@ -94,7 +94,7 @@ This file records decisions and constraints established during product planning.
 **Decision:** Python 3.12, bundled with the application, managed with uv and a lock file.
 
 ## D-020 — Desktop toolkit
-**Status:** Proposed
+**Status:** Accepted by the owner (2026-12-11)
 **Decision:** Qt Widgets rather than QML.
 **Evidence:** validation/02-packaging-and-ui.md: less than half the memory and a faster start.
 
@@ -109,16 +109,15 @@ This file records decisions and constraints established during product planning.
 **Evidence:** validation/04-mcp.md.
 
 ## D-023 — Qt version against compatibility
-**Status:** Open, owner to decide
+**Status:** Accepted by the owner (2026-12-11): option (c)
 **Problem:** PySide6 6.9.3 is published for glibc 2.28 but has published Qt flaws with no further free fixes; patched 6.11.3 needs glibc 2.34.
 **Options:** (a) one build on 6.9.3; (b) one build on 6.11.3 or newer, dropping Debian 10 and 11, Ubuntu 20.04, Mint 20 and antiX 19 and 21; (c) a current build for glibc 2.34 and newer, plus a legacy build on 6.9.3 whose unfixed flaws are stated.
-**Recommendation:** (c).
+**Decision:** (c). Two builds from the same code: a current one on a patched PySide6 (6.11.3 or newer) for glibc 2.34 and newer, and a legacy one on 6.9.3 for glibc 2.28 to 2.33, with its unfixed flaws stated. The current build has not been tried yet.
 **Evidence:** validation/06-dependencies.md.
 
 ## Open decisions
 
 - Minimum supported Windows versions. Mint and antiX verification (D-018).
-- Qt version (D-023).
 - MCP SDK version, transports, and client compatibility matrix.
 - Persistent local service versus on-demand process lifecycle.
 - Exact database schema and file identity model.
