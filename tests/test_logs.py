@@ -1,6 +1,5 @@
 import logging
-import os
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 import pytest
 
@@ -27,6 +26,17 @@ def test_home_is_redacted(tmp_path):
     text = read(path)
     assert "~/x" in text and "~/y" in text and "~/z" in text
     assert "/home/al" not in text
+
+
+def test_windows_home_is_redacted(tmp_path):
+    path = setup_logging(tmp_path, Config(), PureWindowsPath(r"C:\Users\al"))
+    log.info(r"plain C:\Users\al\x")
+    log.info("repr %r", r"C:\Users\al\y")
+    log.info("forward c:/users/AL/z")
+    log.info(r"other C:\Users\alice")
+    text = read(path)
+    assert "plain ~\\x" in text and "~\\\\y" in text and "forward ~/z" in text
+    assert text.count("alice") == 1 and "other ~" not in text
 
 
 def test_sibling_not_redacted(tmp_path):
@@ -58,6 +68,6 @@ def test_called_twice_writes_once(tmp_path):
 
 def test_undecodable_name(tmp_path, capsys):
     path = setup_logging(tmp_path, Config(), Path("/h"))
-    log.info("file %s", os.fsdecode(b"bad\xff"))
+    log.info("file %s", "bad\udcff")
     assert "bad" in read(path)
     assert "Logging error" not in capsys.readouterr().err

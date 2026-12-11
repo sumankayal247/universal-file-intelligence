@@ -15,11 +15,17 @@ def test_linux_defaults():
     assert paths.state_dir == HOME / ".local/state/ufi"
 
 
-def test_linux_xdg_overrides():
-    env = {"XDG_CONFIG_HOME": "/c", "XDG_DATA_HOME": "/d", "XDG_STATE_HOME": "relative"}
+def test_linux_xdg_overrides(tmp_path):
+    # Built from tmp_path so that they count as absolute on Windows too.
+    config, data = tmp_path / "c", tmp_path / "d"
+    env = {
+        "XDG_CONFIG_HOME": str(config),
+        "XDG_DATA_HOME": str(data),
+        "XDG_STATE_HOME": "relative",
+    }
     paths = get_paths("linux", env, HOME)
-    assert paths.config_dir == Path("/c/ufi")
-    assert paths.data_dir == Path("/d/ufi")
+    assert paths.config_dir == config / "ufi"
+    assert paths.data_dir == data / "ufi"
     assert paths.state_dir == HOME / ".local/state/ufi"
 
 
