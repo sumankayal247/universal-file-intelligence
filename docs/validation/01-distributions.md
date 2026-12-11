@@ -1,24 +1,48 @@
 # Experiment 1: one build across distributions
 
-**Status: not finished. No distribution other than the development machine has been tested.**
+**Run:** 2026-12-11. Built in `packaging/Dockerfile.build` (AlmaLinux 8, bundled Python 3.12),
+checked with `packaging/check_distros.sh`. The build needs glibc 2.28.
 
-**Run:** 2026-12-11. Builds were made and started on Ubuntu 24.04.5 (Wayland, and X11 under a
-virtual display).
+## Results
+Clean containers, X11 on a virtual display, trimmed builds. Each run started the app, drew the
+window with 400 blocks and exited.
 
-| System | Result |
-|---|---|
-| Ubuntu 24.04.5 (this laptop) | Both trimmed builds start |
-| Debian 10, 11, 12, Ubuntu 20.04, 22.04, Fedora, clean containers | Not run: no Docker access |
-| Linux Mint, antiX | Not verified: need a virtual machine or real hardware |
+| System | Widgets | QML |
+|---|---|---|
+| Debian 10, 11, 12 | pass | pass |
+| Ubuntu 20.04, 22.04, 24.04 | pass | pass |
+| Fedora (`latest` on the run date) | pass | pass |
+| Ubuntu 24.04.5, this laptop, real Wayland desktop | pass | pass |
+| Linux Mint, antiX | **not verified** | **not verified** |
 
-## Findings
-- A build made on 24.04 needs `GLIBC_2.38`, so it will **not** start on Debian 12, Mint 21,
-  Ubuntu 22.04 or anything older. Release builds must come from an old base.
-- PySide6 6.9.3 is published for glibc 2.28, so the 2.28 floor is plausible but unproven.
-- Libraries the build does not bundle, so the system must provide them: glibc, libGL, libEGL,
-  libdrm, libxcb, libwayland-client, libwayland-cursor and libwayland-egl. This list comes from
-  the 24.04 build and must be rechecked on the old-base build.
+Containers share this laptop's kernel and have no real desktop or graphics driver. Mint and
+antiX need a virtual machine or real hardware before they can be listed as supported.
 
-## To finish
-With Docker access, from `prototypes/`: build with `packaging/Dockerfile.build` (usage in the
-file), then run `packaging/check_distros.sh`. **Neither has been run yet**, so expect to fix them.
+Test fixes needed: Debian 10 packages come from `archive.debian.org`; Debian 11's security pool
+returned 404, so that source is skipped.
+
+## Libraries the system must provide
+A container with only the virtual display installed lacked these. The check installs them
+before starting the apps. Desktop installs normally have them; that was not checked.
+
+| Library | Debian / Ubuntu | Fedora |
+|---|---|---|
+| libEGL.so.1 | libegl1 | libglvnd-egl |
+| libwayland-client.so.0 | libwayland-client0 | libwayland-client |
+| libwayland-cursor.so.0 | libwayland-cursor0 | libwayland-cursor |
+| libwayland-egl.so.1 | libwayland-egl1 | libwayland-egl |
+
+The check also installs the other packages in the table inside `packaging/inside_check.sh`.
+Some of them may be needed without appearing above, because `ldd` was only run on the Qt
+libraries and the X11 platform plugin.
+
+## Problems found and fixed
+- **QML could not start on this laptop** when the build carried the old base system's
+  `libstdc++`: the newer graphics driver could not load, and the app aborted. The build now
+  uses the system's `libstdc++` and `libgcc_s`.
+- **`libxcb-cursor`**, which Qt 6.5 and later needs on X11, is not in the AlmaLinux 8 default
+  packages. The build image now takes it from EPEL and bundles it.
+- A build made on Ubuntu 24.04 needs glibc 2.38, so release builds must come from an old base.
+
+A harmless `Fontconfig warning` about `reset-dirs` appears on Ubuntu 24.04, where the bundled
+older fontconfig reads a newer configuration file.

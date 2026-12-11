@@ -8,7 +8,7 @@
 | SDK client, in process | 6 tests pass: tool list, results, refusal of `/etc`, `..` and an escaping symlink, non-UTF-8 names |
 | SDK client over STDIO, 1,000 files | 108 groups; connect 0.64 s, call 0.26 s |
 | Claude Code 2.1.341 | Called the tool and answered 108; the temporary server entry was removed afterwards |
-| Offline (networking off) | **Not run:** needs Docker access |
+| Offline, in a container with `--network none` (loopback only) | Same call over STDIO, 108 groups |
 
 ## Findings
 - The 2.x SDK exposes `mcp.server.MCPServer` and `mcp.Client`; code written for 1.x names will
@@ -20,4 +20,5 @@
   without following links.
 - STDIO needs no network port.
 
-**Conclusion:** MCP over STDIO works for a local agent. Offline behaviour is still unproven.
+**Conclusion:** MCP over STDIO works for a local agent, and the server and SDK client work with
+networking off.

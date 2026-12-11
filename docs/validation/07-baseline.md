@@ -10,10 +10,10 @@ AMD Ryzen 3 7320U (8 threads), 7 GB RAM, Samsung 512 GB NVMe SSD, Ubuntu 24.04.5
 `prototypes/datasets/generate.py DEST COUNT` writes the same files for the same seed: random
 bytes of 100 to 8,000 bytes, 100 per folder, about 10% copies. Stored in `~/.cache/ufi-datasets/`.
 
-| Files | Content | On disk | Duplicate groups |
+| Files | Content | On disk (MiB) | Duplicate groups |
 |---:|---:|---:|---:|
-| 1,000 | 4 MB | 5.9 MB | 108 |
-| 100,000 | 406 MB | 588 MB | 1,000 |
+| 1,000 | 4 MB | 5.9 | 108 |
+| 100,000 | 406 MB | 588 | 1,000 |
 
 ## Timings (seconds)
 
@@ -23,6 +23,8 @@ bytes of 100 to 8,000 bytes, 100 per folder, about 10% copies. Stored in `~/.cac
 | 1,000 | find duplicates | 0.026 | 0.007 | 0.005 |
 | 100,000 | scan | 0.42 | 0.44 | 0.43 |
 | 100,000 | find duplicates | 6.0 | 3.7 | 2.1 |
+
+**Treat these as rough.** The reviewer re-ran the 100,000 file duplicate search and got 11.5 s.
 
 **Limits:** none of these is a true cold-cache run (the files had just been written and caches
 were not dropped), so real first scans will be slower. All files are small, so this measures

@@ -85,9 +85,9 @@ This file records decisions and constraints established during product planning.
 **Implication:** Keep platform-specific code behind adapters from the start. Do not claim Windows support. Windows items in acceptance criteria stay open.
 
 ## D-018 — Linux compatibility floor
-**Status:** Target accepted by the owner (older and varied distributions); the exact floor is proposed and untested
+**Status:** Target accepted by the owner (older and varied distributions); floor tested in containers, not yet on Mint or antiX
 **Decision:** 64-bit x86 with glibc 2.28 or newer; release builds made on an old base; no 32-bit window.
-**Evidence:** validation/01-distributions.md. A build made on Ubuntu 24.04 needs glibc 2.38.
+**Evidence:** validation/01-distributions.md. Old-base builds start on Debian 10 to 12, Ubuntu 20.04 to 24.04 and Fedora.
 
 ## D-019 — Python version
 **Status:** Proposed
@@ -110,14 +110,14 @@ This file records decisions and constraints established during product planning.
 
 ## D-023 — Qt version against compatibility
 **Status:** Open, owner to decide
-**Problem:** PySide6 6.9.3 runs on glibc 2.28 but has published Qt flaws with no further free fixes; patched 6.11.3 needs glibc 2.34.
+**Problem:** PySide6 6.9.3 is published for glibc 2.28 but has published Qt flaws with no further free fixes; patched 6.11.3 needs glibc 2.34.
 **Options:** (a) one build on 6.9.3; (b) one build on 6.11.3 or newer, dropping Debian 10 and 11, Ubuntu 20.04, Mint 20 and antiX 19 and 21; (c) a current build for glibc 2.34 and newer, plus a legacy build on 6.9.3 whose unfixed flaws are stated.
 **Recommendation:** (c).
 **Evidence:** validation/06-dependencies.md.
 
 ## Open decisions
 
-- Minimum supported Windows versions. Verification of the Linux floor (D-018).
+- Minimum supported Windows versions. Mint and antiX verification (D-018).
 - Qt version (D-023).
 - MCP SDK version, transports, and client compatibility matrix.
 - Persistent local service versus on-demand process lifecycle.

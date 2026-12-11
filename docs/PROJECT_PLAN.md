@@ -28,11 +28,11 @@ All phases begin as **Not started**.
 
 **Status:** In progress. Results are in `docs/validation/`.
 
-- [ ] Confirm supported Windows versions and Linux distributions. *Linux floor proposed; no other distribution tested yet.*
-- [ ] Prototype PySide6 packaging on Windows and Linux. *Linux: built on Ubuntu 24.04 only.*
-- [ ] Measure the bundled size of a minimal PySide6 application. *Linux: 164 MB installed, 44 MB download.*
+- [ ] Confirm supported Windows versions and Linux distributions. *Linux floor 2.28 passes in Debian, Ubuntu and Fedora containers; Mint and antiX not verified; Windows open.*
+- [ ] Prototype PySide6 packaging on Windows and Linux. *Linux done on an AlmaLinux 8 base.*
+- [ ] Measure the bundled size of a minimal PySide6 application. *Linux: 171 MB installed, 45 MB download.*
 - [x] Prototype the core engine without GUI imports.
-- [ ] Validate MCP SDK transport choices and client compatibility. *STDIO works with the SDK client and Claude Code; offline run and HTTP not tested.*
+- [ ] Validate MCP SDK transport choices and client compatibility. *STDIO works with the SDK client and Claude Code; also offline. HTTP not tested.*
 - [x] Compare local IPC/API options and document security implications.
 - [x] Audit candidate dependencies, licenses, and maintenance health. *Raised D-023.*
 - [x] Define baseline hardware and performance test datasets.

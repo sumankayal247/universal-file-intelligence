@@ -32,7 +32,8 @@ search also reported SVG blur and XML reader denial-of-service issues affecting 
 both be had from PyPI's builds.
 
 **Exposure today:** UFI makes no network requests, which keeps the Network flaws out of reach
-as long as that stays true. The trimmed builds no longer include the SVG and PDF image readers.
+as long as that stays true. The trimmed builds no longer include the SVG and PDF image readers. They still include other Qt
+plugins, such as the VNC platform, which can open a network listener if a user selects it.
 `libQt6Svg` (used by a window decoration) and `libQt6Network` (linked by other Qt parts) are
 still bundled. File content must never be handed to Qt's parsers.
 

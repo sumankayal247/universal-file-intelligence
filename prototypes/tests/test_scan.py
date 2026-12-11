@@ -59,3 +59,22 @@ def test_core_imports_no_gui():
     core = Path(__file__).parents[1] / "core"
     out = subprocess.run([sys.executable, "-c", code], cwd=core, capture_output=True, text=True, check=True)
     assert out.stdout.strip() == "[]"
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root can read anything")
+def test_unreadable_file_is_reported_once(tmp_path):
+    (tmp_path / "locked").write_text("same")
+    (tmp_path / "twin").write_text("same")
+    (tmp_path / "alone").write_text("a longer, unique size")
+    for name in ("locked", "alone"):
+        (tmp_path / name).chmod(0)
+    result = scan(tmp_path)
+    assert names(result) == ["alone", "locked", "twin"]
+    assert find_duplicates(result.files, result.errors) == []
+    assert sorted(os.path.basename(p) for p, _ in result.errors) == ["alone", "locked"]
+
+
+def test_display_names_stay_distinct(tmp_path):
+    raw = os.fsdecode(b"x\xff")
+    typed = "x\\xff"
+    assert safe_name(raw) != safe_name(typed)

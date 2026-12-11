@@ -7,6 +7,12 @@ for app in widgets qml; do
         "gui/${app}_app.py"
 done
 
+# Use the system's C++ runtime. A copy from the old build base is older than what newer
+# graphics drivers need, and the QML window then cannot start.
+for app in widgets qml; do
+    rm -f "dist/$app/_internal/libstdc++.so.6" "dist/$app/_internal/libgcc_s.so.1"
+done
+
 # Trimmed copies without the Qt parts the prototypes do not use.
 for app in widgets qml; do
     rm -rf "dist/$app-trim"

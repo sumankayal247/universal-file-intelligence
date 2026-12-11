@@ -22,8 +22,11 @@ class ScanResult:
 
 
 def safe_name(path: str) -> str:
-    """Printable, UTF-8 safe form of a path that may hold undecodable bytes."""
-    return os.fsencode(path).decode("utf-8", "backslashreplace")
+    """Printable, UTF-8 safe form of a path that may hold undecodable bytes.
+
+    Real backslashes are doubled, so two different names never look the same.
+    """
+    return os.fsencode(path).replace(b"\\", b"\\\\").decode("utf-8", "backslashreplace")
 
 
 def scan(root: Path) -> ScanResult:
@@ -41,6 +44,8 @@ def scan(root: Path) -> ScanResult:
                         elif entry.is_file(follow_symlinks=False):
                             size = entry.stat(follow_symlinks=False).st_size
                             result.files.append(FileEntry(entry.path, size))
+                            if not os.access(entry.path, os.R_OK):
+                                result.errors.append((entry.path, "Permission denied"))
                     except OSError as error:
                         result.errors.append((entry.path, error.strerror or str(error)))
         except OSError as error:
@@ -62,6 +67,7 @@ def _digest(path: str) -> str:
 
 def find_duplicates(files: list[FileEntry], errors: list[tuple[str, str]]) -> list[list[str]]:
     """Group files with identical content. Unreadable files are added to errors."""
+    reported = {path for path, _ in errors}
     by_size = defaultdict(list)
     for entry in files:
         by_size[entry.size].append(entry.path)
@@ -73,5 +79,6 @@ def find_duplicates(files: list[FileEntry], errors: list[tuple[str, str]]) -> li
             try:
                 by_content[size, _digest(path)].append(path)
             except OSError as error:
-                errors.append((path, error.strerror or str(error)))
+                if path not in reported:
+                    errors.append((path, error.strerror or str(error)))
     return sorted(sorted(group) for group in by_content.values() if len(group) > 1)
