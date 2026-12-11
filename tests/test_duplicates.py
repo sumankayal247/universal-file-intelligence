@@ -5,6 +5,7 @@ import pytest
 
 from ufi.application.duplicates import Duplicates
 from ufi.application.scanner import Scanner
+from ufi.infrastructure import filesystem
 from ufi.infrastructure.database import open_database
 from ufi.infrastructure.hashing import exact
 
@@ -42,7 +43,14 @@ def root(tmp_path):
     write(base / "a" / "other", b"unique!")
     write(base / "a" / "empty1", b"")
     write(base / "a" / "empty2", b"")
+    age(base)
     return base
+
+
+def age(base):
+    """Hashes of files written seconds ago are not kept, so give these an older date."""
+    for number, path in enumerate(sorted(p for p in base.rglob("*") if p.is_file())):
+        os.utime(path, (1_600_000_000 + number, 1_600_000_000 + number))
 
 
 def names(report):
@@ -167,3 +175,69 @@ def test_nothing_in_the_scanned_folder_changes(db, scan, root):
     scan(root)
     Duplicates(db).find()
     assert snapshot() == before
+
+
+def test_overlapping_roots_never_report_a_file_twice(db, scan, tmp_path):
+    outer = tmp_path / "outer"
+    write(outer / "inner" / "doc", b"d" * 100)
+    scan(outer)
+    # An editor saves by writing a new file over the old one: a new inode.
+    write(outer / "inner" / "doc.tmp", b"e" * 100)
+    os.replace(outer / "inner" / "doc.tmp", outer / "inner" / "doc")
+    scan(outer / "inner")
+    assert Duplicates(db).find().groups == []
+
+
+@posix_only
+def test_a_hard_link_made_after_the_scan_is_not_a_copy(db, scan, tmp_path):
+    base = tmp_path / "later"
+    write(base / "a", b"a" * 100)
+    write(base / "pad", b"p" * 100)
+    scan(base)
+    (base / "pad").unlink()
+    os.link(base / "a", base / "pad")
+    assert Duplicates(db).find().groups == []
+
+
+def test_files_with_nothing_to_compare_are_not_opened(db, scan, tmp_path):
+    base = tmp_path / "solo"
+    for number in range(5):
+        write(base / "sub" / str(number), b"x" * (number + 1))
+    scan(base)
+    scan(base / "sub")
+    Duplicates(db).find()
+    assert db.execute("SELECT count(*) FROM file_hashes").fetchone() == (0,)
+
+
+def test_small_files_are_read_once(db, scan, root):
+    scan(root)
+    Duplicates(db).find()
+    edges = db.execute("SELECT size FROM file_hashes WHERE algorithm = 'edges-64k'").fetchall()
+    assert edges and all(size > 65536 for (size,) in edges)
+
+
+def test_a_just_written_file_is_not_remembered(db, scan, tmp_path):
+    base = tmp_path / "fresh"
+    write(base / "a", b"same")
+    write(base / "b", b"same")
+    scan(base)
+    assert len(Duplicates(db).find().groups) == 1
+    assert db.execute("SELECT count(*) FROM file_hashes").fetchone() == (0,)
+
+
+def test_hashes_of_gone_files_are_forgotten(db, scan, root):
+    scan(root)
+    Duplicates(db).find()
+    (root / "b" / "y").unlink()
+    scan(root)
+    Duplicates(db).find()
+    names_left = [bytes(r[0]) for r in db.execute("SELECT path FROM file_hashes")]
+    assert not any(os.path.basename(name) == b"y" for name in names_left)
+
+
+@pytest.mark.parametrize(
+    "attributes, online",
+    [(0, False), (0x20, False), (0x1000, True), (0x40000, True), (0x400000, True)],
+)
+def test_online_only_files_are_recognised(attributes, online):
+    assert filesystem.is_online_only(attributes) is online

@@ -87,14 +87,17 @@ All phases begin as **Not started**.
 **Acceptance:** Aggregates reconcile with scanner data; large-directory analysis remains responsive; UI and CLI results agree.
 
 ### Phase 4 — Duplicate and similarity intelligence
-- [ ] Apply cheap candidate filters before hashing, such as file size.
-- [ ] Implement chunked exact hashing with algorithm/version metadata.
-- [ ] Detect duplicates across approved scan roots.
-- [ ] Build stable duplicate groups and comparison details.
-- [ ] Implement perceptual image similarity as a confidence-based feature.
-- [ ] Evaluate video similarity as an optional, resource-intensive extension.
-- [ ] Handle changing files and hash invalidation safely.
-- [ ] Provide recommendations without automatically deleting candidates.
+
+**Status:** Done on Linux (2026-12-11), command line only: `ufi duplicates`. Video similarity was evaluated and left out (D-026). Windows is checked only on GitHub's Windows runner.
+
+- [x] Apply cheap candidate filters before hashing, such as file size.
+- [x] Implement chunked exact hashing with algorithm/version metadata.
+- [x] Detect duplicates across approved scan roots.
+- [x] Build stable duplicate groups and comparison details.
+- [x] Implement perceptual image similarity as a confidence-based feature.
+- [x] Evaluate video similarity as an optional, resource-intensive extension.
+- [x] Handle changing files and hash invalidation safely.
+- [x] Provide recommendations without automatically deleting candidates.
 
 **Acceptance:** Exact duplicate results are reproducible and tested; similarity results show confidence and limitations; no action occurs without approval.
 

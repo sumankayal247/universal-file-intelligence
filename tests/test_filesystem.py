@@ -3,7 +3,7 @@ import sys
 
 import pytest
 
-from ufi.infrastructure.filesystem import list_folder, stat_entry
+from ufi.infrastructure.filesystem import list_folder, open_file, stat_entry
 
 posix_only = pytest.mark.skipif(os.name != "posix", reason="POSIX filesystem features")
 
@@ -86,3 +86,20 @@ def test_hidden_attribute(tmp_path):
     (tmp_path / "secret").write_text("x")
     assert ctypes.windll.kernel32.SetFileAttributesW(str(tmp_path / "secret"), 0x2)
     assert listing(tmp_path)[b"secret"].hidden
+
+
+def test_open_file_reads_a_normal_file(tmp_path):
+    (tmp_path / "sub").mkdir()
+    (tmp_path / "sub" / "f").write_bytes(b"hello")
+    with open_file(os.fsencode(tmp_path), os.fsencode(tmp_path / "sub" / "f")) as handle:
+        assert handle.read() == b"hello"
+
+
+@windows_only
+def test_online_only_file_is_not_opened(tmp_path):
+    import ctypes
+
+    (tmp_path / "cloud").write_text("x")
+    assert ctypes.windll.kernel32.SetFileAttributesW(str(tmp_path / "cloud"), 0x1000)
+    with pytest.raises(OSError, match="online only"):
+        open_file(os.fsencode(tmp_path), os.fsencode(tmp_path / "cloud"))

@@ -42,6 +42,8 @@ def run(context: AppContext, args: argparse.Namespace) -> int:
         _exact(report, args.limit)
     for path in report.changed[:5]:
         print(f"left out, it changed while being read: {path}")
+    if len(report.changed) > 5:
+        print(f"and {len(report.changed) - 5} more that changed")
     for path, reason in report.errors[:5]:
         print(f"could not read {path}: {reason}")
     if len(report.errors) > 5:
