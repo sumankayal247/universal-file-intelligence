@@ -22,6 +22,8 @@ and for Windows, `legacy` for glibc 2.28 to 2.33.
     uv run ufi scan --resume 1           # continue; --cancel 1 gives it up
     uv run ufi scans                     # list scans
     uv run ufi duplicates                # identical files; --similar-images needs --extra images
+    uv run ufi inspect FILE              # what a file really is
+    uv run ufi extract ~/Documents       # type, metadata and text; PDF needs --extra pdf
     uv run ufi usage                     # scanned folders and disk space
     uv run ufi usage ~/Documents         # drill down; --largest --types --old 365 --growth
     uv run pytest -q

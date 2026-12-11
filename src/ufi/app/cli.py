@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 from ufi import __version__
-from ufi.app import duplicate_commands, scan_commands, usage_commands
+from ufi.app import duplicate_commands, extract_commands, scan_commands, usage_commands
 from ufi.app.bootstrap import AppContext, start
 from ufi.domain.errors import (
     DatabaseError,
@@ -30,6 +30,7 @@ def main(argv: list[str] | None = None) -> int:
     scan_commands.add_parsers(commands)
     usage_commands.add_parser(commands)
     duplicate_commands.add_parser(commands)
+    extract_commands.add_parsers(commands)
     args = parser.parse_args(argv)
     for stream in (sys.stdout, sys.stderr):
         if isinstance(stream, io.TextIOWrapper):
@@ -48,6 +49,8 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"warning: {warning}", file=sys.stderr)
             if args.check:
                 return _report(context)
+            if args.command in ("inspect", "extract"):
+                return extract_commands.run(context, args)
             if args.command == "duplicates":
                 return duplicate_commands.run(context, args)
             if args.command == "usage":

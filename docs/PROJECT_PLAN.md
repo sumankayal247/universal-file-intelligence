@@ -102,14 +102,17 @@ All phases begin as **Not started**.
 **Acceptance:** Exact duplicate results are reproducible and tested; similarity results show confidence and limitations; no action occurs without approval.
 
 ### Phase 5 — File identification, metadata, and content extraction
-- [ ] Identify formats using signatures and validated parsers, not extensions alone.
-- [ ] Build an adapter model for metadata extractors.
-- [ ] Extract image, audio, video, archive, and document metadata where supported.
-- [ ] Add text extraction for explicitly supported document formats.
-- [ ] Apply file-size, time, and memory limits to parsers.
-- [ ] Treat malformed and hostile files as untrusted input.
-- [ ] Store extractor versions and extraction status.
-- [ ] Make optional format handlers installable separately.
+
+**Status:** Done on Linux (2026-12-11) except video and most audio metadata. Command line only: `ufi inspect` and `ufi extract`. PDF text needs the optional `pdf` extra, and on Windows its reader has no memory limit. Windows is checked only on GitHub's Windows runner.
+
+- [x] Identify formats using signatures and validated parsers, not extensions alone.
+- [x] Build an adapter model for metadata extractors.
+- [ ] Extract image, audio, video, archive, and document metadata where supported. *Image size (PNG, JPEG, GIF, BMP), WAV length, ZIP and TAR contents and Office title and author are done; video details and other audio formats are not.*
+- [x] Add text extraction for explicitly supported document formats.
+- [x] Apply file-size, time, and memory limits to parsers.
+- [x] Treat malformed and hostile files as untrusted input.
+- [x] Store extractor versions and extraction status.
+- [x] Make optional format handlers installable separately.
 
 **Acceptance:** Fixture corpus covers valid, malformed, truncated, and adversarial files; extraction is bounded and does not execute file content.
 

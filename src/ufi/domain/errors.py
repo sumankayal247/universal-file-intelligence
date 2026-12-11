@@ -67,5 +67,9 @@ class ImagesMissingError(UfiError):
     code = "images_missing"
 
 
+class UnreadableFileError(UfiError):
+    code = "unreadable_file"
+
+
 class PlatformUnsupportedError(UfiError):
     code = "platform_unsupported"
