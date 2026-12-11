@@ -1,13 +1,14 @@
 """The ufi command."""
 
 import argparse
+import io
 import logging
 import sqlite3
 import sys
 from pathlib import Path
 
 from ufi import __version__
-from ufi.app import scan_commands
+from ufi.app import scan_commands, usage_commands
 from ufi.app.bootstrap import AppContext, start
 from ufi.domain.errors import (
     DatabaseError,
@@ -25,8 +26,13 @@ def main(argv: list[str] | None = None) -> int:
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true", help="start without a window and report")
     mode.add_argument("--smoke-window", action="store_true", help="open the window and quit")
-    scan_commands.add_parsers(parser.add_subparsers(dest="command"))
+    commands = parser.add_subparsers(dest="command")
+    scan_commands.add_parsers(commands)
+    usage_commands.add_parser(commands)
     args = parser.parse_args(argv)
+    for stream in (sys.stdout, sys.stderr):
+        if isinstance(stream, io.TextIOWrapper):
+            stream.reconfigure(errors="backslashreplace")
     try:
         needs_window = args.command is None and not args.check
         if needs_window and not has_display():
@@ -41,6 +47,8 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"warning: {warning}", file=sys.stderr)
             if args.check:
                 return _report(context)
+            if args.command == "usage":
+                return usage_commands.run(context, args)
             if args.command is not None:
                 return scan_commands.run(context, args)
             return _window(context, args.smoke_window)
