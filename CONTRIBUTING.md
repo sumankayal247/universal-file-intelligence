@@ -15,8 +15,8 @@ Thank you for considering a contribution. UFI is currently a work in progress, a
 Install [uv](https://docs.astral.sh/uv/), then pick a Qt set: `current` for glibc 2.34 and newer
 and for Windows, `legacy` for glibc 2.28 to 2.33.
 
-    uv sync --extra current
-    uv run ufi              # the (still empty) window
+    uv sync --extra current --extra images --extra pdf
+    uv run ufi              # the window
     uv run ufi --check      # start and exit without a window
     uv run ufi scan ~/Documents          # index a folder (read-only); Ctrl+C pauses
     uv run ufi scan --resume 1           # continue; --cancel 1 gives it up

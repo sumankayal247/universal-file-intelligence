@@ -8,7 +8,8 @@ RUN dnf install -y binutils tar xz findutils libglvnd-egl libglvnd-glx libxkbcom
     fontconfig dbus-libs libwayland-client libwayland-cursor libwayland-egl libdrm libxcb \
     xcb-util-wm xcb-util-image xcb-util-keysyms xcb-util-renderutil
 # Qt 6.5+ needs this on X11 and old distributions lack it, so it is bundled into the build.
-RUN dnf install -y epel-release && dnf install -y xcb-util-cursor
+# dpkg is for writing the .deb.
+RUN dnf install -y epel-release && dnf install -y xcb-util-cursor dpkg
 RUN curl -LsSf https://astral.sh/uv/0.12.3/install.sh | env UV_INSTALL_DIR=/usr/local/bin sh
 ENV UV_PROJECT_ENVIRONMENT=/opt/venv UV_PYTHON_PREFERENCE=only-managed
 WORKDIR /src

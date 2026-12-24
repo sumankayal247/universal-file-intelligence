@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.sumankayal247.ufi</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>Apache-2.0</project_license>
+  <name>Universal File Intelligence</name>
+  <summary>See what fills your disk and tidy up safely</summary>
+  <description>
+    <p>Offline storage map, duplicate finder, plain-language file search and folder
+    organizer. Files are only moved after you approve, and every change can be undone.</p>
+  </description>
+  <launchable type="desktop-id">io.github.sumankayal247.ufi.desktop</launchable>
+  <url type="homepage">https://github.com/sumankayal247/universal-file-intelligence</url>
+  <developer id="io.github.sumankayal247"><name>sumankayal247</name></developer>
+  <provides><binary>ufi</binary></provides>
+  <content_rating type="oars-1.1"/>
+  <releases><release version="0.9.0" date="2026-12-24"/></releases>
+</component>

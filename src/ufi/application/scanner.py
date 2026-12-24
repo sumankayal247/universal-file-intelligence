@@ -18,7 +18,11 @@ from ufi.platform.locks import file_lock
 
 # Virtual filesystems and system areas that are never worth reading.
 _SKIPPED_PATHS = ("/proc", "/sys", "/dev", "/run") if sys.platform == "linux" else ()
-_SKIPPED_NAMES = ("$Recycle.Bin", "System Volume Information") if sys.platform == "win32" else ()
+_SKIPPED_NAMES = (
+    ("$Recycle.Bin", "System Volume Information")
+    if sys.platform == "win32"
+    else (".Trash", f".Trash-{os.getuid()}")  # already thrown away
+)
 _EARLIEST_NS = 315_532_800 * 10**9  # 1980-01-01
 
 
@@ -110,6 +114,19 @@ class Scanner:
             if status in (ScanStatus.COMPLETED, ScanStatus.CANCELLED, ScanStatus.FAILED):
                 raise ScanStateError(f"scan {job_id} is already {status}")
             index.set_status(self._db, job_id, ScanStatus.CANCELLED)
+
+    def forget(self, root: Path | str) -> None:
+        """Drop a scanned folder from the index. The files themselves are not touched."""
+        path = os.fsencode(os.path.abspath(root))
+        row = self._db.execute("SELECT id FROM scan_roots WHERE path = ?", (path,)).fetchone()
+        if row is None:
+            raise ScanRootError(f"{_shown(path)} is not in the list")
+        root_id = row[0]
+        with file_lock(self._lock(root_id), wait=False) as free:
+            if not free:
+                raise ScanBusyError(f"a scan of {_shown(path)} is running")
+            with index.transaction(self._db):
+                index.forget_root(self._db, root_id)
 
     def jobs(self) -> list[Summary]:
         return [self.summary(job_id) for job_id in index.job_ids(self._db)]

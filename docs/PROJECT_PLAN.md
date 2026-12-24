@@ -1,7 +1,7 @@
 # UFI Project Plan
 
-**Status:** Planning / Work in Progress  
-**Last updated:** 2026-12-11  
+**Status:** Linux release candidate (0.9.0); release gates still open  
+**Last updated:** 2026-12-24  
 **Progress rule:** A phase is not complete merely because code exists. Its acceptance criteria and required tests must pass.
 
 **Platform order:** Linux is built and tested first (D-017). Windows items stay open until they are done on Windows; a phase that needs both platforms is not complete before then.
@@ -22,7 +22,7 @@ Build a professional, offline-first file intelligence suite for Windows and Linu
 
 ## 3. Phase roadmap
 
-All phases begin as **Not started**.
+Unticked items are not done. Windows items are all open.
 
 ### Phase 0 — Product and technical validation
 
@@ -117,89 +117,103 @@ All phases begin as **Not started**.
 **Acceptance:** Fixture corpus covers valid, malformed, truncated, and adversarial files; extraction is bounded and does not execute file content.
 
 ### Phase 6 — Search and query intelligence
-- [ ] Implement indexed metadata search.
-- [ ] Add SQLite FTS5 for extracted text.
-- [ ] Define a safe structured query model.
-- [ ] Parse common natural-language filters locally: size, type, dates, folders, duplicate status.
-- [ ] Explain parsed filters before executing ambiguous queries.
+
+**Status:** Done on Linux except saved searches and semantic search.
+- [x] Implement indexed metadata search.
+- [x] Add SQLite FTS5 for extracted text.
+- [x] Define a safe structured query model.
+- [x] Parse common natural-language filters locally: size, type, dates, folders, duplicate status.
+- [x] Explain parsed filters before executing ambiguous queries.
 - [ ] Support saved searches and reusable filters.
 - [ ] Design optional semantic search as a separate opt-in extension.
 
 **Acceptance:** Query parsing has deterministic tests, unsupported requests fail clearly, and core search works offline without an LLM.
 
 ### Phase 7 — Organization and file operations
-- [ ] Define a typed action-plan model.
-- [ ] Add dry-run previews for moves, renames, and supported cleanup actions.
-- [ ] Detect destination collisions and path-length constraints.
-- [ ] Verify source identity and state immediately before execution.
-- [ ] Implement staged operations and transaction journals.
+
+**Status:** Done on Linux for moving to the Bin and organizing (D-028). Crash recovery is tested by simulating an interrupted record, not by killing the process. No bulk rename.
+- [x] Define a typed action-plan model.
+- [x] Add dry-run previews for moves, renames, and supported cleanup actions.
+- [x] Detect destination collisions and path-length constraints.
+- [x] Verify source identity and state immediately before execution.
+- [x] Implement staged operations and transaction journals.
 - [ ] Implement quarantine with original-path manifests.
-- [ ] Implement supported undo and recovery.
-- [ ] Add bulk-operation limits and cancellation.
-- [ ] Require explicit approval according to action risk.
+- [x] Implement supported undo and recovery.
+- [x] Add bulk-operation limits and cancellation.
+- [x] Require explicit approval according to action risk.
 
 **Acceptance:** Fault-injection tests cover crashes and partial failures; no silent overwrite or permanent deletion; supported undo restores expected state.
 
 ### Phase 8 — MCP, CLI, and local API
-- [ ] Create a capability registry with typed input/output schemas.
-- [ ] Expose read-only MCP tools first.
+
+**Status:** MCP and CLI done (D-029). No HTTP transport, local socket API or per-agent profiles.
+- [x] Create a capability registry with typed input/output schemas.
+- [x] Expose read-only MCP tools first.
 - [ ] Add resource and prompt support only where useful and secure.
-- [ ] Add agent discovery and setup documentation.
+- [x] Add agent discovery and setup documentation.
 - [ ] Add per-agent identity and permission profiles.
 - [ ] Add local HTTP transport only with loopback binding and authentication.
-- [ ] Add CLI commands over the same capability layer.
+- [x] Add CLI commands over the same capability layer.
 - [ ] Add local API/IPC with explicit versioning.
-- [ ] Add approval handoff for mutating actions.
+- [x] Add approval handoff for mutating actions.
 - [ ] Add contract tests proving interface parity with the core engine.
 
 **Acceptance:** Independent MCP clients discover and use read-only tools offline; mutation tools obey GUI-equivalent permission and approval rules.
 
 ### Phase 9 — Safety, privacy, and security hardening
+
+**Status:** Partly done: path, link and permission checks and tests are in; no formal external review.
 - [ ] Complete threat model and security review.
-- [ ] Enforce path scope and canonicalization checks.
-- [ ] Prevent symlink/junction escape from approved roots.
+- [x] Enforce path scope and canonicalization checks.
+- [x] Prevent symlink/junction escape from approved roots.
 - [ ] Add local API authentication and origin/host protections.
-- [ ] Add audit records for agent and human actions.
+- [x] Add audit records for agent and human actions.
 - [ ] Add redaction rules for logs and diagnostics.
 - [ ] Validate archive extraction paths against traversal attacks.
-- [ ] Add database backup and recovery procedures.
+- [x] Add database backup and recovery procedures.
 - [ ] Test malicious filenames, parser inputs, and race conditions.
-- [ ] Document irreversible operations and limits of undo.
+- [x] Document irreversible operations and limits of undo.
 
 **Acceptance:** Security suite passes; high-risk findings are resolved or documented; agent actions are attributable and auditable.
 
 ### Phase 10 — Desktop UX
-- [ ] Implement navigation and responsive layouts.
-- [ ] Implement overview dashboard.
-- [ ] Implement storage explorer and treemap.
-- [ ] Implement duplicate review.
-- [ ] Implement file intelligence and search screens.
-- [ ] Implement action center and operation history.
+
+**Status:** Screens built and tested without a display and in a virtual X server. Accessibility and usability testing with people are open.
+- [x] Implement navigation and responsive layouts.
+- [x] Implement overview dashboard.
+- [x] Implement storage explorer and treemap.
+- [x] Implement duplicate review.
+- [x] Implement file intelligence and search screens.
+- [x] Implement action center and operation history.
 - [ ] Implement Agent Center and permission management.
 - [ ] Add light/dark themes, keyboard navigation, accessible contrast, and scalable typography.
-- [ ] Add empty, loading, error, permission-denied, and long-running states.
+- [x] Add empty, loading, error, permission-denied, and long-running states.
 - [ ] Conduct usability testing with non-technical users.
 
 **Acceptance:** Core flows are usable without documentation; keyboard and accessibility checks pass; UI does not freeze during scans or large queries.
 
 ### Phase 11 — Performance and packaging
+
+**Status:** deb and tar.xz built and tested on a clean Ubuntu 24.04. Old-base builds run in CI. Windows open.
 - [ ] Establish measured baseline for startup, idle RAM, scan throughput, and indexing.
-- [ ] Optimize packaging and remove unused Qt modules and dependencies.
-- [ ] Keep AI models out of the default installer.
-- [ ] Make FFmpeg and other heavyweight integrations optional where feasible.
+- [x] Optimize packaging and remove unused Qt modules and dependencies.
+- [x] Keep AI models out of the default installer.
+- [x] Make FFmpeg and other heavyweight integrations optional where feasible.
 - [ ] Build Windows installer and Linux packages.
-- [ ] Test install, upgrade, uninstall, and data preservation.
-- [ ] Test offline installation and first launch.
+- [x] Test install, upgrade, uninstall, and data preservation.
+- [x] Test offline installation and first launch.
 - [ ] Verify application size budgets using actual release artifacts.
-- [ ] Produce dependency and third-party license notices.
+- [x] Produce dependency and third-party license notices.
 
 **Acceptance:** Release artifacts pass clean-machine installation tests; measured footprint and resource use are published; optional components do not silently download.
 
 ### Phase 12 — Release readiness
+
+**Status:** Not complete: needs real-desktop, accessibility and usability testing and maintainer review.
 - [ ] Complete end-to-end tests on Windows and Linux.
 - [ ] Complete regression, accessibility, security, and performance suites.
 - [ ] Verify documentation and CLI/MCP examples against the shipped build.
-- [ ] Prepare release notes, known limitations, and recovery guidance.
+- [x] Prepare release notes, known limitations, and recovery guidance.
 - [ ] Tag a release only after maintainer review.
 
 **Acceptance:** No known release-blocking defects, no incomplete core flows, reproducible builds, and all release gates signed off.

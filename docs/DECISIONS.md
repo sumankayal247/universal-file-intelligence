@@ -135,6 +135,21 @@ This file records decisions and constraints established during product planning.
 **Decision:** Our own signature table and standard-library readers, no libmagic. Fixed limits on bytes read, unpacked, kept and entries listed; XML with a document type is refused; nothing is unpacked to disk. PDF text needs the optional `pdf` extra (pypdf) and runs in a separate process with time and memory limits; it is not available in packaged builds yet. **Known gap:** on Windows the PDF reader has a time limit but no memory limit. Extracted text is stored in the local database.
 **Evidence:** specs/2026-12-11-phase-5-identification-design.md, tests/test_extractors.py, tests/test_extraction.py.
 
+## D-028 — Changing files
+**Status:** Decided by the builder while finishing the Linux release (2026-12-24); open to review
+**Decision:** Only single regular files are changed, by a no-overwrite rename on the same drive: into the freedesktop.org Bin, or within the scanned folder. No permanent deletion. Plan, review, apply, with identity rechecked and, for duplicates, the kept copy re-hashed. Hidden folders, system locations, hard-linked files and folders are refused. This replaces a separate quarantine: the desktop Bin is already understood and restorable.
+**Evidence:** application/actions.py, tests/test_actions.py.
+
+## D-029 — Assistant access
+**Status:** Decided by the builder (2026-12-24); open to review. Supersedes D-022's SDK choice.
+**Decision:** A small STDIO MCP server (tools only) written on the standard library, avoiding the SDK's web stack. Access is off by default, then "look only" or "look and suggest"; no tool applies a change. One level for all assistants; per-agent profiles, HTTP and a local socket API are not built.
+**Evidence:** checked with the official `mcp` 2.3.0 client on 2026-12-24; tests/test_agents.py.
+
+## D-030 — Look and release packaging
+**Status:** Decided by the builder (2026-12-24); open to review
+**Decision:** The glass look is painted by the app (gradient, soft colour, translucent panels), so it needs no compositor support. Release builds include Pillow and pypdf, drop the GTK theme plugin, and ship as `.deb` and `.tar.xz`. Flatpak, AppImage and RPM are not built.
+**Evidence:** tests/test_desktop.py, packaging/. A local current build was 151 MB installed, 44 MB download.
+
 ## Open decisions
 
 - Minimum supported Windows versions. Mint and antiX verification (D-018).
