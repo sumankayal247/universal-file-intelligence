@@ -158,8 +158,7 @@ def _plain_text(handle: BinaryIO, head: bytes, result: Result) -> None:
 
 
 def _pdf(handle: BinaryIO, result: Result) -> None:
-    # A frozen build has no separate Python to run the worker with.
-    if getattr(sys, "frozen", False) or importlib.util.find_spec("pypdf") is None:
+    if importlib.util.find_spec("pypdf") is None:
         result.status, result.retry = "unsupported", True
         return
     handle.seek(0)
@@ -167,15 +166,14 @@ def _pdf(handle: BinaryIO, result: Result) -> None:
     if len(data) > limits.MAX_READ:
         raise containers.TooLarge("PDF larger than the limit")
     try:
+        # A packaged build is its own reader. From source, run isolated (-I): nothing in the
+        # current folder or the environment is imported.
+        if getattr(sys, "frozen", False):
+            command = [sys.executable, "--pdf-worker"]
+        else:
+            command = [sys.executable, "-I", "-m", "ufi.infrastructure.extractors.pdf_worker"]
         done = subprocess.run(
-            [
-                sys.executable,
-                # Isolated: nothing in the current folder or the environment is imported.
-                "-I",
-                "-m",
-                "ufi.infrastructure.extractors.pdf_worker",
-                str(limits.MAX_TEXT),
-            ],
+            [*command, str(limits.MAX_TEXT)],
             input=data,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,

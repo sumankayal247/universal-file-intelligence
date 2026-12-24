@@ -1,5 +1,24 @@
 # Agent Integration
 
+## Implemented in 0.9.0
+
+`ufi mcp` serves MCP tools over standard input and output. `ufi call TOOL '{json}'` runs the
+same tools from a shell. Access is set on the Assistants screen (or `agent_access` in
+`config.toml`): `off` (default), `read`, or `propose`.
+
+| Tool | Access | Arguments |
+|---|---|---|
+| list_scanned_folders | read | |
+| browse_folder, largest_files | read | path, limit |
+| search_files | read | query, limit |
+| find_duplicates | read | path, limit |
+| cleanup_suggestions, list_changes | read | limit |
+| inspect_file | read | path (inside a scanned folder) |
+| propose_move_to_bin | propose | paths, reason, keep |
+
+No tool applies, approves or undoes a change. Proposals wait under History. Everything below is
+the wider design; HTTP, a local API, resources, prompts and per-agent profiles are not built.
+
 **Status:** Planned. No MCP server or agent tools have been implemented yet.
 
 ## 1. Goal

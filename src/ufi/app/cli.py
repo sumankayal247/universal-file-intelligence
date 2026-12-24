@@ -8,7 +8,13 @@ import sys
 from pathlib import Path
 
 from ufi import __version__
-from ufi.app import duplicate_commands, extract_commands, scan_commands, usage_commands
+from ufi.app import (
+    duplicate_commands,
+    extract_commands,
+    file_commands,
+    scan_commands,
+    usage_commands,
+)
 from ufi.app.bootstrap import AppContext, start
 from ufi.domain.errors import (
     DatabaseError,
@@ -21,6 +27,12 @@ from ufi.platform import get_paths, has_display
 
 
 def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["--pdf-worker"]:  # how a packaged build starts its separate PDF reader
+        from ufi.infrastructure.extractors import pdf_worker
+
+        pdf_worker.main(int(argv[1]))
+        return 0
     parser = argparse.ArgumentParser(prog="ufi", description="Universal File Intelligence")
     parser.add_argument("--version", action="version", version=__version__)
     mode = parser.add_mutually_exclusive_group()
@@ -31,6 +43,7 @@ def main(argv: list[str] | None = None) -> int:
     usage_commands.add_parser(commands)
     duplicate_commands.add_parser(commands)
     extract_commands.add_parsers(commands)
+    file_commands.add_parsers(commands)
     args = parser.parse_args(argv)
     for stream in (sys.stdout, sys.stderr):
         if isinstance(stream, io.TextIOWrapper):
@@ -51,6 +64,8 @@ def main(argv: list[str] | None = None) -> int:
                 return _report(context)
             if args.command in ("inspect", "extract"):
                 return extract_commands.run(context, args)
+            if args.command in file_commands.COMMANDS:
+                return file_commands.run(context, args)
             if args.command == "duplicates":
                 return duplicate_commands.run(context, args)
             if args.command == "usage":

@@ -6,7 +6,7 @@ import sys
 from dataclasses import dataclass
 from typing import BinaryIO
 
-__all__ = ["Entry", "list_folder", "open_file", "read_folder", "stat_entry"]
+__all__ = ["Entry", "list_folder", "open_file", "open_folder", "read_folder", "stat_entry"]
 
 
 @dataclass(frozen=True)
@@ -40,7 +40,7 @@ def read_folder(root: bytes, path: bytes) -> tuple[Entry, list[Entry]]:
     parts = [] if below == b"." else below.split(os.fsencode(os.sep))
     if sys.platform == "win32":
         return _read_windows(root, path, parts)
-    folder = _open_folder(root, parts)
+    folder = open_folder(root, parts)
     try:
         own = _entry(path, os.path.basename(path), os.fstat(folder))
         names = [os.fsencode(name) for name in os.listdir(folder)]
@@ -49,7 +49,8 @@ def read_folder(root: bytes, path: bytes) -> tuple[Entry, list[Entry]]:
         os.close(folder)
 
 
-def _open_folder(root: bytes, parts: list[bytes]) -> int:
+def open_folder(root: bytes, parts: list[bytes]) -> int:
+    """A descriptor for a folder below root. The caller closes it."""
     # Each step is opened from the folder before it, so nothing can be swapped underneath.
     flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
     folder = os.open(root, flags)
@@ -93,7 +94,7 @@ def open_file(root: bytes, path: bytes) -> BinaryIO:
             handle.close()
             raise OSError(22, "replaced while being opened")
         return handle
-    folder = _open_folder(root, parts[:-1])
+    folder = open_folder(root, parts[:-1])
     try:
         # O_NONBLOCK so that a pipe put in the file's place cannot hang us.
         fd = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=folder)

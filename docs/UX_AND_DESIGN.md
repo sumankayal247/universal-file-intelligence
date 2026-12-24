@@ -1,6 +1,6 @@
 # UX and Design Direction
 
-**Status:** Product design direction; visual system and interaction prototypes are not yet implemented.
+**Status:** Implemented for Linux in `src/ufi/interfaces/desktop` with a glass look (D-030). Usability and accessibility testing with people is still open. The sections below are the original direction; not every idea in them is built.
 
 ## 1. Product experience
 

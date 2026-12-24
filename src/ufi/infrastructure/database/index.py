@@ -193,3 +193,19 @@ def totals(db: sqlite3.Connection, job_id: int, root: int) -> tuple[int, int, in
         "SELECT count(*) FROM scan_errors WHERE job_id = ?", (job_id,)
     ).fetchone()[0]
     return files, folders, added, changed, removed, problems
+
+
+def forget_root(db: sqlite3.Connection, root: int) -> None:
+    """Remove everything recorded about one scanned folder. The caller holds a transaction."""
+    jobs = "(SELECT id FROM scan_jobs WHERE root_id = ?)"
+    for table in ("scan_queue", "scan_visited", "scan_errors"):
+        db.execute(f"DELETE FROM {table} WHERE job_id IN {jobs}", (root,))
+    db.execute(
+        "DELETE FROM snapshot_categories WHERE snapshot_id IN"
+        " (SELECT id FROM snapshots WHERE root_id = ?)",
+        (root,),
+    )
+    for table in ("snapshots", "dir_totals", "file_hashes", "file_info", "file_text", "entries",
+                  "scan_jobs"):  # fmt: skip
+        db.execute(f"DELETE FROM {table} WHERE root_id = ?", (root,))
+    db.execute("DELETE FROM scan_roots WHERE id = ?", (root,))

@@ -6,6 +6,7 @@ import time
 
 import pytest
 
+from ufi import __version__
 from ufi.app import cli
 from ufi.platform import get_paths
 
@@ -43,7 +44,7 @@ def test_version(capsys):
     with pytest.raises(SystemExit) as caught:
         cli.main(["--version"])
     assert caught.value.code == 0
-    assert "0.1.0" in capsys.readouterr().out
+    assert __version__ in capsys.readouterr().out
 
 
 def one_line_error(capsys, code):

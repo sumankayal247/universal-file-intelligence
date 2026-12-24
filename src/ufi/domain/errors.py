@@ -73,3 +73,11 @@ class UnreadableFileError(UfiError):
 
 class PlatformUnsupportedError(UfiError):
     code = "platform_unsupported"
+
+
+class ActionError(UfiError):
+    code = "action_refused"
+
+
+class AccessError(UfiError):
+    code = "access_denied"

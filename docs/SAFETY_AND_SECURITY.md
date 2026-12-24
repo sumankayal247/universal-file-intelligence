@@ -1,6 +1,8 @@
 # Safety and Security
 
-**Status:** Requirements for implementation. UFI is not yet safe to use on important personal data.
+**Status:** Requirements. Implemented for 0.9.0: previewed Bin and rename operations only, identity rechecks, a journal with undo, link and hidden-folder refusal, off-by-default assistant access. Not done: external security review, per-agent identities, fault injection by killing the process.
+
+**Known limits:** a program running as the same user could swap a file between the last check and the rename (the rename itself cannot overwrite). The kept copy of a duplicate is checked just before the other moves, not locked. Text read from documents is stored unencrypted in the local database; "Forget" removes it from the index. An assistant may send what it reads to its own provider.
 
 ## 1. Security objective
 

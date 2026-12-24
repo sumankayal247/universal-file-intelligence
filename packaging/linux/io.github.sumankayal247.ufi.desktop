@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Universal File Intelligence
+GenericName=File and Storage Manager
+Comment=See what fills your disk, find duplicates and tidy up safely
+Exec=ufi
+Icon=io.github.sumankayal247.ufi
+Terminal=false
+Categories=System;FileTools;Filesystem;
+Keywords=disk;storage;space;duplicate;cleanup;search;files;
+StartupNotify=true
+StartupWMClass=ufi
