@@ -6,12 +6,13 @@ place on the same drive, after checking it is still the file that was reviewed.
 
 import os
 import sqlite3
+import sys
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
 from ufi.application.storage import forget_totals
-from ufi.domain.errors import ActionError
+from ufi.domain.errors import ActionError, PlatformUnsupportedError
 from ufi.infrastructure import fileops
 from ufi.infrastructure.database import index
 from ufi.infrastructure.filesystem import open_file
@@ -237,6 +238,7 @@ class Actions:
 
     def apply(self, action_id: int, should_stop: Callable[[], bool] = lambda: False) -> Action:
         """Carry out a proposed change. Each file is checked again just before it moves."""
+        _require_linux()
         with self._exclusive():
             action = self._require(action_id, "proposed")
             self._db.execute("UPDATE actions SET status = 'applying' WHERE id = ?", (action_id,))
@@ -293,6 +295,7 @@ class Actions:
 
     def undo(self, action_id: int) -> Action:
         """Put files back where they were. Never overwrites anything."""
+        _require_linux()
         with self._exclusive():
             action = self.get(action_id)
             if action.status not in ("done", "partial", "applying"):
@@ -423,6 +426,11 @@ class _Locked:
 
     def __exit__(self, *error: object) -> None:
         self._lock.__exit__(None, None, None)
+
+
+def _require_linux() -> None:
+    if sys.platform != "linux":
+        raise PlatformUnsupportedError("changing files is only supported on Linux so far")
 
 
 def _no_links(path: str | bytes, flags: int) -> int:
