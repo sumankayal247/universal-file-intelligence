@@ -3,12 +3,13 @@
 import logging
 import os
 import sqlite3
+import sys
 from pathlib import Path
 
 from ufi.app.bootstrap import AppContext
 from ufi.application.actions import Actions
 from ufi.application.scanner import Scanner
-from ufi.domain.errors import ScanError
+from ufi.domain.errors import PlatformUnsupportedError, ScanError
 from ufi.platform.trash import home_trash
 
 log = logging.getLogger("ufi.app")
@@ -29,6 +30,8 @@ def scanner(context: AppContext, db: sqlite3.Connection | None = None) -> Scanne
 
 
 def actions(context: AppContext, db: sqlite3.Connection | None = None) -> Actions:
+    if sys.platform == "win32":
+        raise PlatformUnsupportedError("changing files is not supported on Windows yet")
     own = (context.paths.config_dir, context.paths.data_dir, context.paths.state_dir)
     return Actions(
         db or context.db,

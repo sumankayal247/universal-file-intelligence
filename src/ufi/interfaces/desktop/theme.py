@@ -1,6 +1,7 @@
 """Colours and styles for the light and dark glass looks."""
 
 from dataclasses import dataclass
+from typing import Any
 
 from PySide6.QtCore import QPointF, QRectF, Qt
 from PySide6.QtGui import (
@@ -82,11 +83,12 @@ class _Style(QProxyStyle):
         if element not in (kinds.PE_IndicatorCheckBox, kinds.PE_IndicatorItemViewItemCheck):
             super().drawPrimitive(element, option, painter, widget)
             return
-        flags = option.state
+        box_option: Any = option  # the older Qt type stubs omit these fields
+        flags = box_option.state
         on = bool(flags & QStyle.StateFlag.State_On)
-        side = min(option.rect.width(), option.rect.height(), 18)
+        side = min(box_option.rect.width(), box_option.rect.height(), 18)
         box = QRectF(0, 0, side - 2, side - 2)
-        box.moveCenter(QRectF(option.rect).center())
+        box.moveCenter(QRectF(box_option.rect).center())
         painter.save()
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setPen(QPen(QColor(current.accent if on else current.dim), 1.6))

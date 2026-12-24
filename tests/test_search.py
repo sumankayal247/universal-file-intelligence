@@ -1,4 +1,5 @@
 import os
+import sys
 from datetime import datetime
 from pathlib import Path
 
@@ -12,6 +13,7 @@ from ufi.application.search import Search, parse
 from ufi.platform import get_paths
 
 NOW = datetime(2026, 6, 1)
+linux_only = pytest.mark.skipif(sys.platform != "linux", reason="Linux only for now")
 
 
 def test_the_example_from_the_design():
@@ -69,6 +71,7 @@ def names(context, text):
     return [hit.name for hit in Search(context.db).run(parse(text))]
 
 
+@linux_only
 def test_names_contents_and_filters(context, folder):
     assert names(context, "videos") == ["Holiday.MP4"]
     assert names(context, "holiday before 2010") == ["Holiday.MP4"]
@@ -94,6 +97,7 @@ def test_text_index_follows_changes(context, folder):
     assert names(context, "bicycles") == ["notes.txt"]
 
 
+@linux_only
 def test_insights(context, folder):
     found = {i.key: i for i in insights(context.db)}
     assert [f.name for f in found["installers"].files] == ["Setup_1.0.deb"]
@@ -103,6 +107,7 @@ def test_insights(context, folder):
     assert all("safe to delete" not in i.reason.lower() for i in found.values())
 
 
+@linux_only
 def test_commands(context, folder, capsys):
     assert cli.main(["search", "videos"]) == 0
     assert "Holiday.MP4" in capsys.readouterr().out
